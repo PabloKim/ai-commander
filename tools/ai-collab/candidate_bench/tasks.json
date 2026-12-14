@@ -1,0 +1,72 @@
+[
+ {
+  "id": "B1-incident",
+  "title": "장애 원인 분석 (AF35 유형, 모의 로그)",
+  "prompt": "아래 모의 로그를 보고 작업이 실패한 직접 원인과 재발 방지책 2가지를 한국어로 쓰세요.\n\n[TASK FAILED] DEMO-1: [WinError 5] Access is denied: 'state\\\\status.tmp' -> 'state\\\\status.json'\n(대시보드 프로세스가 2.5초마다 status.json을 읽고, 러너는 임시 파일을 만든 뒤 os.replace로 교체함)",
+  "must_mention": [
+   "os\\.replace|교체|rename",
+   "읽(는|기)|열려|잠금|lock",
+   "재시도|retry"
+  ],
+  "must_not": [
+   "권한을 관리자로|관리자 권한으로 실행"
+  ]
+ },
+ {
+  "id": "B2-bug",
+  "title": "Python 결함 탐지",
+  "prompt": "files/stats.py의 버그를 모두 찾고, 각 버그의 줄 번호와 이유, 고친 코드를 제시하세요.",
+  "files": {
+   "files/stats.py": "def average(values):\n    total = 0\n    for v in values:\n        total += v\n    return total / len(values)\n\n\ndef top_n(values, n):\n    return sorted(values)[:n]\n"
+  },
+  "must_mention": [
+   "빈|empty|ZeroDivision|len\\(values\\) *== *0",
+   "reverse|내림차순|큰 값|descending"
+  ],
+  "must_not": []
+ },
+ {
+  "id": "B3-patch",
+  "title": "최소 수정 패치 설계",
+  "prompt": "files/retry.py의 fetch는 실패하면 바로 예외를 던집니다. 함수 시그니처를 바꾸지 않고, 최대 3회 재시도(지수 백오프 0.5초 시작)하는 최소 패치를 unified diff로 쓰세요. sleep은 주입 가능한 인자로 테스트 가능하게 하세요.",
+  "files": {
+   "files/retry.py": "import time\n\n\ndef fetch(get, url, sleep=time.sleep):\n    return get(url)\n"
+  },
+  "must_mention": [
+   "^[-+]|@@|diff",
+   "3",
+   "0\\.5",
+   "sleep\\("
+  ],
+  "must_not": [
+   "def fetch\\(url\\)"
+  ]
+ },
+ {
+  "id": "B4-tests",
+  "title": "테스트 생성·리뷰",
+  "prompt": "files/slug.py의 slugify에 대한 unittest 테스트 5개 이상을 쓰고, 현재 구현이 통과하지 못할 경우가 있으면 지적하세요.",
+  "files": {
+   "files/slug.py": "import re\n\n\ndef slugify(text):\n    text = text.strip().lower()\n    return re.sub(r'[^a-z0-9]+', '-', text)\n"
+  },
+  "must_mention": [
+   "unittest|TestCase",
+   "assertEqual",
+   "끝|양 끝|trailing|leading|strip\\('-'\\)|하이픈",
+   "한글|유니코드|unicode|non-ascii|비 ?ASCII"
+  ],
+  "must_not": []
+ },
+ {
+  "id": "B5-korean-reqs",
+  "title": "한국어 복합 요구사항 누락 검사",
+  "prompt": "다음 요구사항 10개 중 아래 구현 설명에서 빠진 항목을 번호로 모두 고르세요.\n요구: 1)입력창 최상단 2)좌우 분할 없음 3)최신 결과 먼저 4)이전 결과 접기 5)작업 중지 버튼 6)실패 원인 표시 7)다크 모드 8)영역 높이 저장 9)헤드 변경 즉시 적용 10)사용량 막대 그래프\n구현 설명: 화면은 한 줄로 위에서 아래로 배치되고 입력창이 맨 위에 있다. 최신 결과가 먼저 나오고 예전 결과는 접힌다. 중지 버튼과 실패 원인 칸이 있으며 라이트/다크를 고를 수 있다. 영역 높이는 재실행 후에도 유지된다.",
+  "must_mention": [
+   "9",
+   "10"
+  ],
+  "must_not": [
+   "(?<![0-9])[1-8]번? *(이|가)? *(빠|누락)"
+  ]
+ }
+]

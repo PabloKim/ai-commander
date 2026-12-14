@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+
+# Local secrets and state (never commit)
+*.local.env
+/tools/ai-collab/secrets.local.env
+*.key
+*.pem
+.env
+
+# Runtime state, logs and outputs
+/.ai-commander/
+/logs/
+/tools/ai-collab/outputs/
+
+# Windows shortcuts and local launchers
+*.lnk
+/AI-Mem_Runner_Desktop.bat
+
+# Git Bash / MSYS crash dumps
+*.stackdump

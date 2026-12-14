@@ -1,0 +1,39 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: git config --global user.name 'Commander CI' && git config --global user.email 'ci@example.invalid'
+      - run: python3 -m compileall -q tools/ai-collab
+      - run: bash -n ai-mem.sh
+      - run: python3 -m unittest discover -s tools/ai-collab/tests -p 'test_*.py' -v
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s tools/ai-collab/tests -p test_evaluation.py -v
+      - run: python -m unittest discover -s tools/ai-collab/tests -p test_supervisor.py -v
+      - run: python -m unittest discover -s tools/ai-collab/tests -p test_providers.py -v
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install playwright==1.51.0
+      - run: python3 -m playwright install --with-deps chromium
+      - run: python3 tools/ai-collab/tests/browser_smoke.py

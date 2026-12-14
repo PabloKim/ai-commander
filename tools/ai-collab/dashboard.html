@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI커맨더 · AI-Mem</title>
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#1d1c1a;--sub:#6b6a65;--line:#e3e1da;--head:#b7791f;--headbg:#fdf3e1;--work:#2563c9;--workbg:#e8f0fd;--ok:#2e7d32;--okbg:#e6f3e6;--warn:#a15c00;--warnbg:#fcefd9;--err:#b3261e;--errbg:#fbe5e3;--off:#9a9890;--ver:#7b3fb8;--verbg:#f1e8fb;--c-claude:#c46a2b;--c-gpt:#10a37f;--c-gemini:#3b6fe0;--c-kilo:#b08900}
+:root[data-theme=dark]{--bg:#161614;--card:#21211e;--ink:#ecebe6;--sub:#a3a29b;--line:#34332e;--head:#f0b44c;--headbg:#3a2d14;--work:#7fa8f2;--workbg:#1b2840;--ok:#8fd18f;--okbg:#1d321e;--warn:#f0c46a;--warnbg:#3a2e14;--err:#f2a29c;--errbg:#3d1f1c;--off:#6f6e68;--ver:#c9a2f2;--verbg:#2c1f3d;--c-claude:#f0a06a;--c-gpt:#4fd1a9;--c-gemini:#86a8ff;--c-kilo:#f2c94c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"Segoe UI","Malgun Gothic",sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0;font-weight:800}h1 small{font-weight:500;color:var(--sub);font-size:12.5px;margin-left:6px}
+h2{font-size:15px;font-weight:700;margin:0}h2 .n{color:var(--sub);font-weight:600;margin-right:4px}
+.sechead{display:flex;align-items:center;gap:8px;margin-bottom:10px}.sechead .mtime{margin-left:auto;font-size:15px;font-weight:600;color:var(--ink);white-space:nowrap}.sechead .mtime .over{color:#e8a33d}.sechead .desc{font-size:12px;color:var(--sub)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--ok);flex:none}
+#statusLine{font-weight:600;font-size:14px}.meta{color:var(--sub);font-size:12.5px}.grow{flex:1}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 20px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 8px;border-radius:999px;background:var(--line);color:var(--sub);white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-run{background:var(--workbg);color:var(--work)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-err{background:var(--errbg);color:var(--err)}.p-head{background:var(--headbg);color:var(--head)}.p-ver{background:var(--verbg);color:var(--ver)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:12.5px}.seg button{border:0;background:transparent;color:var(--sub);padding:3px 11px;cursor:pointer;font:inherit}.seg button.on{background:var(--headbg);color:var(--head);font-weight:700}
+.roles{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;flex-wrap:wrap}.roles .seg{border:0}
+@media(max-width:640px){.roles{display:grid;grid-template-columns:auto 1fr;border-radius:14px;row-gap:0}}
+#verSeg button.on{background:var(--verbg);color:var(--ver)}
+.resz{resize:vertical;overflow:auto;min-height:80px}
+.resz-tip{font-size:11px;color:var(--sub);text-align:right;margin-top:2px}
+/* ① */
+.composer.drag{outline:2px dashed var(--work);outline-offset:4px;border-radius:10px}
+textarea{width:100%;min-height:60px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:var(--bg);color:var(--ink);margin:8px 0 6px}
+.att{display:flex;gap:6px;flex-wrap:wrap}.att .f{position:relative;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:3px 22px 3px 6px;display:flex;align-items:center;gap:5px;max-width:170px}
+.att .f img{width:34px;height:34px;object-fit:cover;border-radius:5px}.att .f button{position:absolute;right:2px;top:1px;border:0;background:transparent;color:var(--sub);cursor:pointer;font-size:14px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}
+.btn.primary{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:600}.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:11.5px;color:var(--sub)}.error{color:var(--err);font-size:12.5px;margin-top:4px}
+#results{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;max-height:none}
+.ex{display:flex;flex-direction:column}.ex>*{max-width:100%}
+.ex .qm{align-self:flex-end;text-align:right;font-size:11.5px;color:var(--sub);margin-bottom:3px}
+.ex .q{align-self:flex-end;max-width:min(80%,760px);background:var(--workbg);color:var(--ink);padding:9px 14px;border-radius:18px 18px 4px 18px;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.55}
+.ex .a{align-self:stretch;margin-top:10px;padding:2px 2px;white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.65}
+.ex .a.wait,.ex .a.err{align-self:flex-start;padding:9px 13px;border-radius:14px}.ex .a.wait{background:var(--workbg)}.ex .a.err{background:var(--errbg);color:var(--err)}
+.ex .by{font-size:11.5px;color:var(--sub);margin-bottom:3px}.ex>.by{align-self:flex-end}
+.ex .exsteps{margin-top:8px}.ex .acts,.ex .files{align-self:flex-start}
+.ex+.ex{margin-top:22px}
+/* ② */
+.phase{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;margin-bottom:6px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--work);border-top-color:transparent;animation:rot .9s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.flow{position:relative;padding:4px 0 6px}.flow svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
+.row+.row{margin-top:42px}
+.node{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;min-width:150px;max-width:230px;font-size:12.5px;text-align:center;transition:transform .3s,box-shadow .3s,border-color .3s}
+.node b{display:block;font-size:13px}.node .t{color:var(--sub);font-size:11.5px;font-variant-numeric:tabular-nums}
+.node.head{border-color:var(--head);background:var(--headbg)}.node.ver{border-color:var(--ver);background:var(--verbg)}
+.node.running,.node.active{border-color:var(--work);box-shadow:0 0 0 0 rgba(37,99,201,.5);animation:pulse 1.6s infinite}
+.node.head.active{border-color:var(--head);animation:pulseh 1.6s infinite}.node.ver.active,.node.ver.running{border-color:var(--ver);animation:pulsev 1.6s infinite}
+.node.done{border-color:var(--ok)}.node.failed{border-color:var(--err);background:var(--errbg)}.node.pending{opacity:.6}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,99,201,.45)}70%{box-shadow:0 0 0 10px rgba(37,99,201,0)}100%{box-shadow:0 0 0 0 rgba(37,99,201,0)}}
+@keyframes pulseh{0%{box-shadow:0 0 0 0 rgba(183,121,31,.5)}70%{box-shadow:0 0 0 10px rgba(183,121,31,0)}100%{box-shadow:0 0 0 0 rgba(183,121,31,0)}}
+@keyframes pulsev{0%{box-shadow:0 0 0 0 rgba(123,63,184,.5)}70%{box-shadow:0 0 0 10px rgba(123,63,184,0)}100%{box-shadow:0 0 0 0 rgba(123,63,184,0)}}
+.who{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+path.edge{fill:none;stroke:var(--line);stroke-width:2}path.edge.on{stroke:var(--work);stroke-dasharray:6 6;animation:flowa .9s linear infinite}path.edge.done{stroke:var(--ok)}path.edge.h.on{stroke:var(--head)}path.edge.v.on{stroke:var(--ver)}
+@keyframes flowa{to{stroke-dashoffset:-12}}
+.stopbtn{white-space:nowrap;border:1.5px solid var(--err);color:var(--err);background:var(--card);border-radius:9px;padding:2px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+a.mini{text-decoration:none}.stopbtn:disabled{opacity:.5}.mini{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:1px 9px;font:inherit;font-size:12px;cursor:pointer}
+.prob.stop{background:var(--line)}.prob.stop b{color:var(--ink)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.acts .mini{padding:2px 10px}
+.lnk{color:var(--work);cursor:pointer;text-decoration:underline;font-size:12px}
+.pager{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:12px;color:var(--sub)}.pager .mini.on{background:var(--work);color:#fff;border-color:var(--work)}
+.flash{animation:fl 1.6s ease}@keyframes fl{0%{box-shadow:0 0 0 3px var(--work)}100%{box-shadow:0 0 0 0 transparent}}
+#editOf{font-size:12.5px;color:var(--work);margin:4px 0}
+.prob{border-radius:10px;padding:8px 12px;margin-bottom:8px;background:var(--errbg);font-size:13.5px}.prob.warn{background:var(--warnbg)}.prob b{color:var(--err)}.prob.warn b{color:var(--warn)}.prob .raw{font-size:12px;color:var(--sub);word-break:break-all;margin-top:2px}
+.lane{display:flex;gap:16px;justify-content:center;justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding-top:8px;border-top:1px dashed var(--line)}.lane::-webkit-scrollbar{display:none}
+.lane .chip{flex:none;border:0;padding:0;gap:5px;font-size:12px;white-space:nowrap;animation:none}.lane .chip.busy b,.lane .chip.busy .r{color:var(--work)}
+@media(max-width:600px){.lane{gap:12px}.lane .chip .r{display:none}.lane .chip.busy .r{display:inline}}
+.chip{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px}
+.aibar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-top:8px;overflow-x:auto;scrollbar-width:none}.aibar::-webkit-scrollbar{display:none}
+.aibar .hint{flex:none;white-space:nowrap}
+.aibar .chip{flex:none;gap:5px;padding:1px 3px 1px 8px;font-size:12px;white-space:nowrap}.aibar .chip .role{color:var(--work)}.aibar .chip .role.sub{color:var(--sub)}
+.rolesw{border:0;border-radius:999px;font:inherit;font-size:11.5px;font-weight:700;padding:2px 9px;cursor:pointer;white-space:nowrap}.rolesw.h{background:var(--headbg);color:var(--head)}.rolesw.v{background:var(--verbg);color:var(--ver)}
+.aibar .qb{font-size:10.5px}.aibar .qb .qbar{width:22px}
+.aibar .sw{width:28px;height:16px}.aibar .sw span:before{width:10px;height:10px}.aibar .sw input:checked+span:before{transform:translateX(12px)}
+@media(max-width:600px){.aibar>.hint,.aibar .qb,.aibar .chip .r{display:none}.aibar{gap:3px}.aibar .chip{gap:3px;padding:1px 2px 1px 5px;font-size:11.5px}
+  .aibar .rolesw{font-size:10.5px;padding:1px 4px}.aibar .sw{width:24px;height:14px}.aibar .sw span:before{width:8px;height:8px}.aibar .sw input:checked+span:before{transform:translateX(10px)}}
+.chip.busy{border-color:var(--work);animation:pulse 1.6s infinite}.chip.off{opacity:.45;filter:grayscale(1)}
+.chip .r{font-size:11px;color:var(--sub)}
+.sw{position:relative;width:34px;height:19px;flex:none}.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;border-radius:20px;background:var(--off);cursor:pointer;transition:.2s}.sw span:before{content:"";position:absolute;width:13px;height:13px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:var(--ok)}.sw input:checked+span:before{transform:translateX(15px)}
+/* ③ */
+#detail{margin-top:10px}#detail:empty{display:none}details.exsteps{margin-top:6px}
+.attn{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.attn .r{padding:7px 11px;border-radius:9px;font-size:13.5px}
+.attn .err{background:var(--errbg)}.attn .warn{background:var(--warnbg)}.attn .info{background:var(--workbg)}
+details.it{border-top:1px solid var(--line);padding:7px 0}details.it>summary{cursor:pointer;font-size:13.5px;list-style:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+details.it>summary::-webkit-details-marker{display:none}details.it>summary:before{content:"▶";color:var(--sub);font-size:11px;width:12px}details.it[open]>summary:before{content:"▼"}
+details.it .tm{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums;min-width:62px}
+.pre{white-space:pre-wrap;word-break:break-word;font-size:13.5px;margin:6px 0 0 20px}
+table{border-collapse:collapse;font-size:12.5px;margin:6px 0 0 20px;width:calc(100% - 20px)}th{text-align:left;color:var(--sub);font-weight:500;padding:4px 6px;border-bottom:1px solid var(--line)}td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.files{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 2px 20px;font-size:13px}.files a{font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:4px 10px;color:var(--ink);background:var(--card)}.files a.dl{background:var(--ink);color:var(--card);border-color:var(--ink)}.files a:hover{border-color:var(--sub)}
+#flash{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:7px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}#flash.show{opacity:.92}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0 20px}.thumbs img{max-width:140px;max-height:100px;border-radius:8px;border:1px solid var(--line)}.thumbs a{font-size:12.5px}
+.node .mdl{color:var(--ink);font-weight:600}
+.gear{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:13px;cursor:pointer}
+.setp{position:fixed;top:54px;right:16px;width:420px;max-height:calc(100vh - 70px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:12px 14px;z-index:20;font-size:13.5px}
+.sethead{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.setrow{display:flex;align-items:center;gap:10px;margin:8px 0}.setrow>span{width:112px;color:var(--sub);flex:none;white-space:nowrap}
+.pvrow{display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);cursor:pointer}.pvrow .pvname{font-weight:600}.pvrow input[type=password]{flex:1;min-width:0;font:inherit;padding:3px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.setgrp{margin:16px 0 2px;font-size:11.5px;font-weight:700;color:var(--sub);letter-spacing:.06em;border-bottom:1px solid var(--line);padding-bottom:3px}
+.setrow select,.setrow input{flex:1;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+#fontPrev{flex:1;font-size:19px;text-align:center;padding:4px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.fsz{display:flex;align-items:center;gap:10px}.fsz b{min-width:44px;text-align:center}
+.setsec{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.sigrid{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center;margin:8px 0 4px}.sigrid input{min-width:0;font:inherit;font-size:12.5px;padding:3px 7px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+#siAllow{min-height:54px;font-size:12.5px;margin:6px 0 4px}#siCb{overflow-wrap:anywhere}
+.setrow.top{align-items:flex-start}.flist{flex:1;max-height:150px;overflow:auto;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+.flist div{padding:3px 8px;cursor:pointer;font-size:15px}.flist div:hover{background:var(--workbg)}.flist div.on{background:var(--headbg);color:var(--head);font-weight:700}
+.rgrp{margin:8px 0 2px;font-size:12px;color:var(--sub)}.rbtn{display:inline-flex;gap:6px;align-items:center;margin:3px 6px 3px 0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:3px 9px;font:inherit;font-size:12.5px;cursor:pointer}.rbtn.on{border-color:var(--head);background:var(--headbg)}
+#shareAllow{width:100%;font:12px/1.4 Consolas,monospace;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);padding:5px;margin-top:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:center;justify-content:center}.modal[hidden]{display:none}
+.mbox{width:min(900px,94vw);height:min(80vh,800px);display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+#rmEdit,#rmApply{flex:1;display:flex;flex-direction:column;min-height:0}#rmEdit[hidden],#rmApply[hidden]{display:none}
+#rmText{flex:1;width:100%;font:13px/1.5 Consolas,"Malgun Gothic",monospace;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;resize:none}
+#rmSecs{flex:1;overflow:auto}
+.rsrc{margin:8px 0 4px}.rsrc .rh{font-weight:600}.rsec{display:flex;gap:6px;align-items:baseline;font-size:12.5px;margin:2px 0}.rsec.l3{margin-left:18px}.rsec .meta{font-size:11px}
+.brief{margin:4px 0 2px 0;padding-left:22px}.brief li{margin:2px 0}
+select.model-in{width:auto;max-width:240px}.model-in{width:150px;font:inherit;font-size:12px;padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.livehead,.fhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}
+.livegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.lv{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 10px;min-width:0}
+.lv.running,.lv.active{border-color:var(--work)}.lv.done{border-color:var(--ok);opacity:.85}.lv.failed{border-color:var(--err)}
+.lv .lh{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:4px}.lv .lh .t{margin-left:auto;font-weight:500;color:var(--sub);font-size:11.5px;font-variant-numeric:tabular-nums}
+.lv .lb{font:12px/1.45 Consolas,"Malgun Gothic",monospace;max-height:132px;overflow:auto}.lv.open .lb{max-height:300px}
+.lv .ln{display:flex;gap:6px;word-break:break-word}.lv .ln .tm{color:var(--sub);flex:none;font-variant-numeric:tabular-nums}.lv .ln.last{font-weight:700}
+.lv .lh .lnk{font-weight:500}
+.final{border:1.5px solid var(--ok);border-radius:12px;background:var(--okbg);padding:10px 14px;font-size:13.5px}
+.final.bad{border-color:var(--err);background:var(--errbg)}.final.mid{border-color:var(--warn);background:var(--warnbg)}
+.final .fr{display:flex;gap:8px;margin:4px 0;align-items:baseline}.final .fr>span:first-child{flex:none;width:84px;color:var(--sub);font-size:12.5px}
+.final a{color:var(--work);font-weight:600;font-size:13px}
+.final ul{margin:0;padding-left:18px}.final li{margin:1px 0}
+.final .vbar{display:inline-block;width:70px;height:7px;border-radius:4px;background:var(--line);vertical-align:1px;margin:0 4px;overflow:hidden}.final .vbar i{display:block;height:100%;background:var(--ok)}
+.final .vbar.low i{background:var(--err)}.final .vbar.mid i{background:var(--warn)}
+.lvlines{margin:6px 0 0 20px;font:12px/1.45 Consolas,"Malgun Gothic",monospace;color:var(--sub)}
+.acc{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}.acc:first-child{border-top:0}
+.acc .an{flex:none;width:74px;font-weight:700}.acc .an[data-member="kilo"]{overflow-wrap:anywhere}#insList .acc .an{width:104px}.acc .ad{flex:1;min-width:0}.acc code{font:11.5px Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 5px;cursor:pointer}
+.qb{font-size:11px;color:var(--sub);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.qbar{display:inline-block;width:38px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.qbar i{display:block;height:100%;background:var(--ok)}
+.qb.warn .qbar i{background:var(--warn)}.qb.limited .qbar i{background:var(--err)}.qb.limited{color:var(--err)}.qb.warn{color:var(--warn)}
+/* left project menu (CEO 2026-11-30) */
+#navBtn{padding:3px 10px}
+#projNav{position:fixed;left:0;top:var(--hdr,49px);bottom:0;width:270px;background:var(--card);border-right:1px solid var(--line);overflow:auto;padding:10px 10px 30px;z-index:4;font-size:13px}
+#projNav[hidden]{display:none}
+@media(max-width:999px){#projNav{width:min(300px,86vw);box-shadow:4px 0 24px rgba(0,0,0,.25);z-index:15}}
+.navhead{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+#ghState{font-size:12px;color:var(--sub);margin-bottom:6px}#ghState code{font:11.5px Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 5px;cursor:pointer}
+.pj{border-top:1px solid var(--line);padding:5px 0}.pj:first-child{border-top:0}
+.pj .ph{display:flex;align-items:center;gap:5px;cursor:pointer;min-width:0}
+.pj .tg{width:14px;flex:none;color:var(--sub);font-size:11px;cursor:pointer;text-align:center}
+.pj .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;border-radius:6px;padding:1px 4px}
+.pj.sel .nm{background:var(--headbg);color:var(--head)}
+.pj .pill{font-size:10.5px;padding:0 6px}
+.pj .pb{margin:4px 0 2px 19px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.pj .pb label{display:inline-flex;align-items:center;gap:4px;margin-right:10px}
+.pj .pb select{font:inherit;font-size:12px;padding:1px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);max-width:170px}
+#target{font-size:12.5px;color:var(--sub);margin-top:6px}#target b{color:var(--head)}
+/* 2026-12-06 layout (AI_Commander_Development_Requirements.md UI-01~07):
+   left explorer (resizable, collapsible) | right: header · existing monitoring · conversation · input */
+html,body{height:100%}body{overflow:hidden}
+.app{display:flex;height:100vh;height:100dvh}
+#projNav{position:relative;top:auto;bottom:auto;left:auto;flex:none;width:var(--navw,clamp(220px,25vw,420px));display:flex;flex-direction:column;padding:0;overflow:hidden}
+.sidehead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);min-width:0}
+.sidehead h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.newtask{margin:10px 12px 2px;text-align:left}
+.sidescroll{flex:1;overflow:auto;padding:4px 10px 12px;min-height:0}
+.sidefoot{border-top:1px solid var(--line);padding:8px 12px}.sidefoot .gear{width:100%;text-align:left}
+.tsh{font-size:11.5px;color:var(--sub);font-weight:700;margin:12px 0 4px;display:flex;align-items:center;gap:6px}
+.appq{width:calc(100% - 8px);margin:2px 4px 4px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;font:inherit;font-size:12.5px}
+#exTree .mini.on{background:var(--warnbg,#fff3d6);border-color:var(--warn);color:var(--warn)}
+.rawd{margin-top:4px}.rawd>summary{cursor:pointer}
+.tn{font-size:13px}.tn .tr{display:flex;align-items:center;gap:5px;padding:2px 4px;border-radius:6px;cursor:pointer;min-width:0}
+.tn .tr:hover{background:var(--workbg)}.tn .tr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn .tr .tg{width:14px;flex:none;color:var(--sub);font-size:11px;text-align:center}.tn .kids{margin-left:14px}
+.tn .tr .sz{flex:none;color:var(--sub);font-size:11px}.tn .tr.off .nm{color:var(--sub)}
+.tn .note{font-size:11.5px;color:var(--sub);padding:2px 4px 2px 23px}
+#recent .tr{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:6px;cursor:pointer;font-size:12.5px;min-width:0}
+#recent .tr:hover{background:var(--workbg)}#recent .tr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.split{flex:none;width:6px;cursor:col-resize;border-left:1px solid var(--line);touch-action:none}
+.split:hover,.split.drag{background:var(--workbg)}.split[hidden]{display:none}
+.right{flex:1;min-width:0;display:flex;flex-direction:column}
+.right header{position:static;flex-wrap:wrap;min-width:0}#statusLine{min-width:0;overflow-wrap:anywhere}
+.panes{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px;position:relative}
+.monpos{flex:none;font-size:11.5px}.monpos[hidden]{display:none}@media(max-width:999px){#monPane table{display:block;overflow-x:auto;white-space:nowrap}}.monpos button{padding:2px 8px}#monGrip{cursor:grab;user-select:none;touch-action:none}
+.panes.mon-left,.panes.mon-right{flex-direction:row}
+.panes.mon-left #monPane,.panes.mon-right #monPane{max-height:none!important;width:var(--monw,38%);min-width:260px;flex:none}
+.panes.mon-left #monPane .card,.panes.mon-right #monPane .card{min-height:100%;margin-bottom:0}
+.panes.mon-left .hsplit,.panes.mon-right .hsplit{width:9px;height:auto;cursor:col-resize;margin:0 2px}
+.panes.mon-right #monPane{order:3}.panes.mon-right .hsplit{order:2}.panes.mon-right .chat{order:1}
+.panes.mon-left .chat,.panes.mon-right .chat{min-width:0}
+.panes.mon-left #monPane .sechead,.panes.mon-right #monPane .sechead{flex-wrap:wrap}.panes.mon-left #monPane .sechead h2,.panes.mon-right #monPane .sechead h2{white-space:nowrap}.panes.mon-left .monpos,.panes.mon-right .monpos{margin-left:auto}
+.panes.mon-left #monPane table,.panes.mon-right #monPane table{display:block;overflow-x:auto;white-space:nowrap}
+.cbox textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dropzones{position:absolute;inset:10px 14px;display:flex;gap:10px;z-index:20;pointer-events:none}
+.dropzones div{flex:1;border:2px dashed var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 70%,transparent);display:flex;align-items:center;justify-content:center;color:var(--sub);font-weight:600}
+.dropzones div.on{border-color:var(--work);color:var(--work);background:var(--workbg)}
+#monPane{flex:none;max-height:var(--monh,45%);overflow:auto;min-height:60px}
+#monPane .card:last-child{margin-bottom:0}
+.hsplit{flex:none;height:9px;cursor:row-resize;touch-action:none;margin:1px 0;border-radius:4px}
+.hsplit:hover,.hsplit.drag{background:var(--workbg)}
+.chat{flex:1;min-height:200px;display:flex;flex-direction:column;margin-bottom:0}
+.chat #results{flex:1;overflow:auto;margin-top:0;border-top:0;padding-top:0;min-height:60px}
+.chat .composer{flex:none;max-height:55%;overflow:auto;padding-top:8px}
+.cbox{display:flex;align-items:flex-end;gap:8px;border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:4px 6px 4px 10px}
+.cbox textarea{flex:1;min-width:0}.cbar{display:flex;align-items:center;gap:6px;flex:none;padding-bottom:3px}
+.insplit{height:8px;margin:2px 0 2px;cursor:row-resize;touch-action:none;border-radius:4px;position:relative}.insplit:before{content:"";position:absolute;left:50%;top:3px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--line)}
+.insplit:hover,.insplit.drag{background:var(--workbg)}.att:not(:empty){margin-bottom:4px}
+@media(max-width:600px){#fmtSel{max-width:92px}.cbar{gap:4px}}
+.cbox:focus-within{border-color:var(--sub)}
+.cbox textarea{border:0;background:transparent;margin:0;padding:7px 2px 6px;min-height:0;height:auto;max-height:30vh;resize:none;overflow-y:auto;outline:none;line-height:1.5}
+.cbar #attachBtn{padding:4px 9px;border-radius:50%}.cbar .btn.primary{border-radius:18px;padding:5px 16px}
+#fmtSel{margin:0;padding:3px 6px;font-size:12.5px;border:1px solid var(--line);border-radius:14px;background:transparent;color:inherit}
+.cfoot .aibar{margin-top:6px}.cfoot .opts{margin-top:4px;gap:10px}.cfoot #target{margin-top:0}
+@media(min-width:1000px){body.nav-on .wrap{margin-left:0}}
+@media(max-width:999px){#projNav{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);box-shadow:4px 0 24px rgba(0,0,0,.25);z-index:15}
+  .split{display:none}#monPane{max-height:var(--monh,34%)}.panes{padding:8px}.right header{padding:8px 10px}
+  .node{min-width:0;max-width:100%}.card{padding:10px 12px}
+  .sechead{flex-wrap:wrap}.sechead h2{white-space:nowrap}.sechead .mtime{margin-left:0;white-space:normal;font-size:13px;flex-basis:100%}
+  .chat .composer{max-height:60%}.chat{padding-bottom:8px}}
+.setp{top:auto;right:auto;left:12px;bottom:58px;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px)}
+/* 2026-12-09 (대표, 3rd ask): monitor = map of connected AIs only; conversation like other AI chat apps */
+.monbar{display:flex;align-items:center;gap:8px;min-height:22px;margin-bottom:4px}
+.mongrip{cursor:grab;color:var(--sub);font-size:15px;line-height:1;padding:2px 4px;border-radius:5px;user-select:none;touch-action:none}.mongrip:hover{background:var(--line)}
+.monbar .desc{flex:1;min-width:0;font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.monbar .mtime{font-size:12.5px;color:var(--sub);white-space:nowrap}.monbar .mtime .over{color:#e8a33d}
+.monbar .monpos{opacity:0;transition:opacity .2s}#monPane:hover .monpos{opacity:1}@media(hover:none){.monbar .monpos{opacity:1}}
+#monPane .card{position:relative}#monPane.idle .monbar{position:absolute;left:10px;top:8px;right:10px;margin:0;z-index:3}
+.ex .files{margin-left:0}
+/* narrow (left/right docked) monitor: nodes shrink instead of stacking, so parallel work stays side by side */
+.row{flex-wrap:nowrap}.row .node{flex:0 1 190px;min-width:0}.row.par .node{flex:1 1 0;max-width:210px}.row.par.many{flex-wrap:wrap}.row.par.many .node{flex-basis:84px}
+.monbar .mtime{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.node{overflow-wrap:anywhere}.panes.mon-left .row,.panes.mon-right .row{gap:8px}.panes.mon-left .node,.panes.mon-right .node{padding:7px 6px;font-size:12px}.node.idle{opacity:1}.node.off{opacity:.45;filter:grayscale(1)}.node.quota{border-color:var(--warn)}
+.chat{background:transparent;border:0;padding:0}
+.chat #results{padding:6px 8px 4px}
+.chat #results>*{max-width:820px;margin-left:auto;margin-right:auto}
+.chat .composer{width:100%;max-width:840px;margin:0 auto}
+.ex+.ex{margin-top:28px}
+.ex .q{margin-top:2px}.ex .qm{margin:4px 2px 0;font-size:11px}
+.ex .a{margin-top:14px}.ex .a .by{display:flex;align-items:center;gap:2px}
+.ex .prob{align-self:stretch;margin-top:12px}
+.ex .acts{margin-top:4px;gap:2px;opacity:0;transition:opacity .15s}.ex:hover .acts,.ex:last-child .acts{opacity:1}@media(hover:none){.ex .acts{opacity:1}}
+.ghost{border:0;background:transparent;color:var(--sub);font:inherit;font-size:12px;padding:3px 8px;border-radius:7px;cursor:pointer}.ghost:hover{background:var(--line);color:var(--ink)}
+.typing{display:inline-flex;gap:3px;margin-right:8px;vertical-align:middle}.typing i{width:6px;height:6px;border-radius:50%;background:var(--sub);animation:tdot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes tdot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.rawd{margin-top:6px}.rawd .raw{font-size:12px;color:var(--sub);white-space:pre-wrap;word-break:break-all;margin-top:4px}
+.steps{flex:1;overflow:auto;min-height:0}.steps details.it>summary{pointer-events:none;cursor:default}.steps details.it>summary:before{content:none}
+.setp table{margin:6px 0 0;width:100%}.setscroll{max-height:260px;overflow:auto;margin-top:4px}.setscroll .prob{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside id="projNav" hidden>
+  <div class="sidehead"><button class="gear" id="navBtn" title="탐색기 접기">☰</button><h1>AI커맨더<small>AI-Mem 협업</small></h1></div>
+  <button class="btn newtask" id="newTask">＋ 새 작업</button>
+  <div class="sidescroll">
+    <div class="tsh">탐색기</div>
+    <div class="tn" id="exTree"></div>
+    <div class="tn" id="exProj"><div class="tr" id="exProjHead"><span class="tg">▼</span><span class="nm">프로젝트</span><button class="mini" id="projNew" title="이 PC에 새 로컬 프로젝트 만들기 (GitHub 없이)">+ 로컬</button><button class="mini" id="projRefresh" title="GitHub에서 다시 불러오기">↻</button></div>
+      <div class="kids" id="exProjKids"><div id="localList"></div><div id="ghState">불러오는 중…</div><div id="projList"></div></div></div>
+    <div class="tsh">최근 작업</div>
+    <div id="recent"></div>
+  </div>
+  <div class="sidefoot"><button class="gear" id="setBtn">⚙ 설정 / 계정</button></div>
+</aside>
+<div class="split" id="navSplit" title="끌어서 너비 조절 · 두 번 누르면 접기"></div>
+<main class="right">
+<header>
+  <button class="gear" id="navOpen" title="탐색기 펼치기" hidden>☰</button>
+  <span class="dot" id="statusDot"></span><span id="statusLine">연결 중…</span>
+  <span class="grow"></span><span class="meta" id="metaLine"></span>
+  <span class="roles" id="rolesBox" title="헤드: 지시를 나누고 취합 · 검증: 결과를 따로 검사"><span class="hint">헤드</span><div class="seg" id="headSeg"><button data-h="gpt" class="on">GPT</button><button data-h="claude">Claude</button></div><span class="hint" id="costHint">검증</span><div class="seg" id="verSeg"><button data-v="gpt">GPT</button><button data-v="claude" class="on">Claude</button></div></span>
+</header>
+<div class="setp" id="setPanel" hidden>
+  <div class="sethead"><b>설정</b><span class="grow"></span><button class="mini" id="setClose">닫기</button></div>
+  <div class="setgrp">AI</div>
+  <div class="setsec"><div class="sethead"><b>AI 계정</b><span class="meta" id="accWhen"></span><span class="grow"></span><button class="mini" id="accCheck" title="로그인 상태만 확인. 사용량이 들지 않음">다시 확인</button></div>
+    <div id="accList"></div></div>
+  <div class="setsec"><div class="sethead"><b>AI 모델 추가</b><span class="grow"></span></div>
+    <div class="meta"><span id="workerCapacity"></span> <select id="parallelLimit" class="mini" aria-label="병렬 작업 최대" disabled></select></div>
+    <div id="provList"></div>
+    <div class="sigrid"><span class="meta">온라인 목록</span><input id="pvSearch" placeholder="모델 이름으로 검색 (예: raon, llama)" title="무료 모델 목록(models.dev + 크래프톤 Raon). 체크하면 추가, 해제하면 빠짐. '선택 저장'을 눌러야 반영"><button class="mini" id="pvList">새로고침</button></div>
+    <div id="pvResults" style="max-height:320px;overflow:auto"></div><div id="pvKeys"></div>
+    <label class="meta" title="유료 API·결제수단 등록이 필요한 서비스는 쓰지 않음(규칙 1)"><input type="checkbox" id="pvFree2"> 무료·결제수단 없음</label> <button class="mini" id="pvApply">선택 저장</button>
+    <div><label class="meta" title="켜면 유료 모델도 추가할 수 있고, 추가한 모델을 비공개 작업과 헤드·검증에도 씀. 비용은 각 서비스에 직접 청구됨. 이 PC에서만 바꿀 수 있음"><input type="checkbox" id="pvPaid"> 유료 API 허용 (추가 모델을 비공개 작업·헤드·검증에도 사용)</label></div> <span class="meta" id="pvApplyNote"></span>
+    <details><summary class="meta">직접 입력 (목록에 없는 모델)</summary>
+    <div class="sigrid"><span class="meta">이름</span><input id="pvName" placeholder="raon" maxlength="30" title="영문 소문자·숫자·- 2~30자. 연결한 모델은 무료 작업자(공개 작업 전용)로만 쓰고 헤드·검증은 맡기지 않음"><select id="pvFormat" title="대부분 OpenAI 호환. Claude 형식 서비스만 Anthropic"><option value="openai">OpenAI 호환</option><option value="anthropic">Anthropic 형식</option></select>
+      <span class="meta">API 주소</span><input id="pvUrl" placeholder="https://raon-api.krafton.ai/v1" title="서비스 문서의 base URL (예: 크래프톤 Raon https://raon-api.krafton.ai/v1)" style="grid-column:span 2">
+      <span class="meta">모델 ID</span><input id="pvModels" placeholder="쉼표로 여러 개" title="서비스가 쓰는 모델 ID. 저장 뒤 '모델 목록' 버튼으로 확인 가능" style="grid-column:span 2">
+      <span class="meta">API 키</span><input id="pvKey" type="password" autocomplete="off" placeholder="수정 때 비우면 기존 키 유지" title="이 PC의 secrets.local.env에만 저장. GitHub·로그에 남지 않음"><input id="pvLimit" type="number" min="1" max="10000" placeholder="시간당 한도(기본 60)" title="이 서비스에 보낼 시간당 최대 호출 수. 실제 사용은 75%까지"></div>
+    <label class="meta" title="유료 API·결제수단 등록이 필요한 서비스는 쓰지 않음(규칙 1)"><input type="checkbox" id="pvFree"> 무료·결제수단 없음</label> <button class="mini" id="pvSave">연결 저장</button> <span class="meta" id="pvNote"></span></details></div>
+  <div class="setsec"><div class="sethead"><b>AI 모델·사용량·평가</b></div><div id="aiStats"></div></div>
+  <div class="setgrp">화면</div>
+  <div class="setrow"><span>테마</span><div class="seg" id="themeSeg"><button data-t="auto">자동</button><button data-t="light">라이트</button><button data-t="dark">다크</button></div></div>
+  <div class="setrow"><span>언어 · Language</span><div class="seg" id="langSeg" data-notr="1"><button data-l="ko">한국어</button><button data-l="en">English</button></div></div>
+  <div class="setrow"><span>글자 크기</span><div class="fsz"><button class="mini" id="fsDown">−</button><b id="fsVal">15px</b><button class="mini" id="fsUp">+</button></div></div>
+  <details><summary class="meta">글꼴 바꾸기</summary>
+  <div class="setrow"><span>미리보기</span><div id="fontPrev">가나다 ABC 123</div></div>
+  <div class="setrow top"><span>글꼴</span><div id="fontList" class="flist"></div></div></details>
+  <div class="setgrp">작업</div>
+  <div class="setsec"><label title="AI에게 줄 규칙·지침 문서. 버튼을 누르면 내용 보기·수정, AI에게 적용할 부분 선택"><input type="checkbox" id="rulesOn"> <b>규칙·지침 적용</b></label> <span class="meta" id="rulesSize"></span>
+    <div id="rulesList"></div>
+  </div>
+  <div class="setsec"><label title="공개 작업에서 무료 AI에게 보여 줄 파일 목록. 키·DB·프로젝트 데이터는 항상 빠지고, 키처럼 보이는 글은 ***로 가림"><input type="checkbox" id="shareOn"> <b>무료 AI에 파일 공유</b></label> <span class="meta" id="shareSize"></span>
+    <details><summary class="meta">공유 목록 편집</summary>
+    <textarea id="shareAllow" rows="4" spellcheck="false"></textarea>
+    <div class="sethead"><span class="lnk" id="shareShow">공유되는 파일 보기</span><span class="grow"></span><button class="mini" id="shareSave">공유 목록 저장</button></div>
+    <div id="shareFiles" class="meta" hidden></div></details>
+  </div>
+  <div class="setgrp">접속·보안</div>
+  <div class="setsec" id="siSec"><div class="sethead"><b>계정 로그인 (GitHub · Google)</b><span class="meta" id="siState"></span><span class="grow"></span><a class="mini" id="siIn" href="/auth/login" hidden>로그인 해 보기</a><button class="mini" id="siOut" hidden>로그아웃</button></div>
+    <div id="siCfg" hidden>
+      <div class="sigrid"><b>GitHub</b><input id="siGhId" placeholder="Client ID" autocomplete="off"><input id="siGhSec" type="password" placeholder="Client Secret" autocomplete="new-password">
+        <b>Google</b><input id="siGoId" placeholder="Client ID" autocomplete="off"><input id="siGoSec" type="password" placeholder="Client Secret" autocomplete="new-password"></div>
+      <div class="meta" id="siCb"></div>
+      <textarea id="siAllow" rows="3" placeholder="허용 계정, 한 줄에 하나 (예: github:아이디 · google:이메일@gmail.com)"></textarea>
+      <div class="bar"><label class="meta"><input type="checkbox" id="siOn"> 로그인 사용</label><label class="meta" title="끄면 이 PC(127.0.0.1)에서는 로그인 없이 열림. 설정을 잘못해도 잠기지 않음"><input type="checkbox" id="siLocal"> 이 PC에서도 로그인 요구</label><span class="grow"></span><button class="mini" id="siSave">저장</button></div>
+    </div></div>
+  <div class="setsec" id="remoteSec"><div class="sethead"><b>원격 접속</b><span class="grow"></span><button class="mini" id="rmCode">승인 코드 만들기</button></div>
+    <label class="meta"><input type="checkbox" id="rmPair"> 기기 승인 필요</label><div id="rmCodeBox" class="meta"></div>
+    <div id="rmDevices"></div><details><summary class="meta">접속 기록</summary><div id="rmLog"></div></details></div>
+  <div class="setsec" id="gwSec"><div class="sethead"><b>외부 AI 게이트웨이</b><span class="meta" id="gwState"></span><span class="grow"></span><button class="mini" id="gwToggle">켜기</button></div>
+    <div id="gwSecret" class="meta"></div>
+    <label class="meta"><input type="checkbox" id="gwSubmit"> 작업 지시 허용</label> <label class="meta"><input type="checkbox" id="gwApps"> AI 앱 실행 허용</label>
+    <details><summary class="meta">호출 기록</summary><div id="gwLog"></div></details></div>
+  <div class="setgrp">점검·기록</div>
+  <div id="detail"></div>
+  <div class="setsec"><div class="sethead"><b>설치 점검</b><span class="meta" id="insWhen"></span><span class="grow"></span><button class="mini" id="insCheck" title="Python·Git·작업 공간·권한·인터넷 확인. AI는 호출하지 않음">점검</button></div>
+    <div id="insList"></div></div>
+  <div class="setsec"><details><summary><b>권한 변경 이력</b></summary>
+    <div id="permList"></div></details></div>
+  <div class="sethead"><button class="mini" id="setReset">설정 초기화</button><span class="grow"></span></div>
+</div>
+<div class="modal" id="ruleModal" hidden><div class="mbox">
+  <div class="sethead"><b id="rmTitle"></b><span class="pill" id="rmOrigin"></span><span class="grow"></span><button class="mini" id="rmClose">닫기</button></div>
+  <div class="seg" id="rmTabs"><button data-v="edit" class="on">내용 보기·수정</button><button data-v="apply">AI에게 적용할 부분</button></div>
+  <div id="rmEdit"><textarea id="rmText" spellcheck="false"></textarea>
+    <div class="sethead"><span class="meta">저장하면 GitHub main에 커밋됨 (작업 진행 중에는 저장 불가)</span><span class="grow"></span><button class="mini" id="rmSave">저장</button></div></div>
+  <div id="rmApply" hidden><div id="rmSecs"></div><div class="sethead"><span class="meta" id="rmApplyInfo"></span><span class="grow"></span><button class="mini" id="rmApplySave">적용 저장</button></div></div>
+  <div class="error" id="rmErr"></div>
+</div></div>
+
+<div class="modal" id="stepModal" hidden><div class="mbox">
+  <div class="sethead"><b id="smTitle">작업 과정</b><span class="grow"></span><button class="mini" id="smClose">닫기</button></div>
+  <div id="smBody" class="steps"></div>
+</div></div>
+
+<div class="panes">
+<div id="monPane">
+<section class="card">
+  <div class="monbar"><span class="mongrip" id="monGrip" title="끌어서 왼쪽·위·오른쪽으로 옮기기">⠿</span><span class="desc" id="monTitle"></span><span class="mtime" id="monTime"></span><span class="seg monpos" id="monPos" title="작업 모니터링 위치. 제목을 끌어서 옮겨도 됨"><button data-p="left">◧ 왼쪽</button><button data-p="top">⬒ 위</button><button data-p="right">오른쪽 ◨</button></span></div>
+  <div class="phase" id="phase"></div>
+  <div class="flow" id="flow"><svg id="edges"></svg><div id="rows"></div></div>
+  <div id="liveBox"></div>
+</section>
+</div>
+<div class="hsplit" id="paneSplit" title="끌어서 높이 조절"></div>
+<section class="chat">
+  <div id="results"></div>
+  <div class="composer" id="composer">
+    <div id="editOf"></div>
+    <div class="insplit" id="inSplit" title="끌어서 입력창 높이 조절 · 두 번 누르면 한 줄로"></div>
+    <div class="att" id="att"></div>
+    <div class="cbox">
+      <textarea id="input" rows="1" placeholder="무엇이든 지시하세요 · Enter 보내기, Shift+Enter 줄바꿈" title="이미지는 붙여넣기(Ctrl+V)·끌어다 놓기로 첨부"></textarea>
+      <div class="cbar"><button class="btn" id="attachBtn" title="파일·이미지 첨부">📎</button><input type="file" id="file" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.json"><select id="fmtSel" title="결과 파일 형식. 결과가 나오면 대화에 바로 받을 수 있는 다운로드 버튼이 붙음. Word는 Word·구글 문서에서 바로 고칠 수 있음. 파일은 이 PC에만 저장되고 GitHub에는 올라가지 않음"><option value="docx">결과 파일: Word</option><option value="pdf">결과 파일: PDF</option><option value="none">결과 파일 없음</option></select><input type="checkbox" id="deliverChk" checked hidden><button class="btn primary" id="send">보내기</button></div>
+    </div>
+    <div class="error" id="err"></div>
+    <div class="cfoot">
+      <div class="aibar" id="orderAis"></div>
+      <div class="bar opts"><div id="target"></div><span class="grow"></span><label class="hint" title="체크하면 이 지시는 기밀이 아닌 공개 작업으로 보고, 켜진 무료 AI(Kilo, 그리고 Gemini 구독 한도 시 Gemini API 무료 등급)에도 하위 작업을 나눠줄 수 있음. 저장소 파일을 못 읽고 지시문만 받음. 무료 등급은 보낸 내용을 제공사가 개선·학습에 쓸 수 있음"><input type="checkbox" id="publicChk" checked> 공개 작업(무료 AI)</label><label class="hint" title="검증을 통과하면 수정안을 반영. 현재 저장소(AI-Mem): 허용 범위 tools/ai-collab·projects/conductor-pilot-01, 테스트 통과 시에만 커밋. 왼쪽 메뉴에서 쓰기를 켠 프로젝트: 그 저장소의 선택 브랜치에 커밋·푸시. 읽기 전용 프로젝트는 보고서만"><input type="checkbox" id="applyChk" checked> 수정 자동 적용</label></div>
+    </div>
+  </div>
+</section>
+</div>
+</main>
+</div>
+<datalist id="models-claude"><option value="sonnet">Sonnet</option><option value="opus">Opus</option></datalist>
+<datalist id="models-gpt"></datalist><datalist id="models-gemini"></datalist>
+<script type="application/json" id="i18nEn">__I18N_EN__</script>
+<script>
+/* English UI (CEO 2026-12-08, for the public GitHub release). The page is written in Korean;
+   in English mode every text node, title/placeholder and dialog is translated through i18n_en.json.
+   A string is replaced only when every Korean piece in it is known, so user and AI content
+   (requests, answers, file names) is never half-translated. */
+var LANG=(function(){try{var l=localStorage.getItem("lang");if(l==="ko"||l==="en")return l}catch(e){}return /^ko/i.test(navigator.language||"")?"ko":"en"})();
+var I18N=null,I18N_LONG=null,I18N_SHORT=null,HANGUL=/[\uac00-\ud7a3]/;
+(function(){if(LANG!=="en")return;try{I18N=JSON.parse(document.getElementById("i18nEn").textContent)}catch(e){I18N=null}if(!I18N)return;
+  var esc=function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")},keys=Object.keys(I18N).filter(function(k){return I18N[k]!==null&&HANGUL.test(k)}).sort(function(a,b){return b.length-a.length});
+  var isShort=function(k){return k.trim().replace(/[^\uac00-\ud7a3]/g,"").length<=2&&k.trim().length<=3};
+  var lg=keys.filter(function(k){return!isShort(k)}),sh=keys.filter(isShort);
+  if(lg.length)I18N_LONG=new RegExp(lg.map(esc).join("|"),"g");
+  if(sh.length)I18N_SHORT=new RegExp("(?<![\\uac00-\\ud7a3])(?:"+sh.map(esc).join("|")+")(?![\\uac00-\\ud7a3])","g");
+  document.documentElement.lang="en"})();
+function tr(s){if(!I18N||!s||typeof s!=="string"||!HANGUL.test(s))return s;if(Object.prototype.hasOwnProperty.call(I18N,s)&&I18N[s]!==null)return I18N[s];
+  var t=s.trim();if(t!==s&&Object.prototype.hasOwnProperty.call(I18N,t)&&I18N[t]!==null)return s.replace(t,I18N[t]);
+  var f=function(m){return I18N[m]},o=I18N_LONG?s.replace(I18N_LONG,f):s;if(I18N_SHORT)o=o.replace(I18N_SHORT,f);return HANGUL.test(o)?s:o}
+var TR_ATTR=["title","placeholder","aria-label"];
+function trNode(n){if(!I18N||!n)return;if(n.nodeType===3){var p=n.parentNode;if(p&&(p.nodeName==="SCRIPT"||p.nodeName==="STYLE"||p.nodeName==="TEXTAREA"||(p.closest&&p.closest("[data-notr]"))))return;var v=n.nodeValue,o=tr(v);if(o!==v)n.nodeValue=o;return}
+  if(n.nodeType!==1||n.nodeName==="SCRIPT"||n.nodeName==="STYLE"||n.hasAttribute("data-notr"))return;
+  TR_ATTR.forEach(function(a){var v=n.getAttribute(a);if(v){var o=tr(v);if(o!==v)n.setAttribute(a,o)}});
+  if(n.nodeName==="TEXTAREA")return;   // its text is what the user typed
+  for(var c=n.firstChild;c;c=c.nextSibling)trNode(c)}
+if(LANG==="en"&&I18N){["confirm","alert","prompt"].forEach(function(k){var f=window[k];window[k]=function(m,d){return f.call(window,tr(String(m==null?"":m)),d)}});
+  document.addEventListener("DOMContentLoaded",function(){document.title=tr(document.title);trNode(document.body);
+    new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="childList")m.addedNodes.forEach(trNode);else if(m.type==="characterData")trNode(m.target);else trNode(m.target)})})
+      .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TR_ATTR})})}
+document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("#langSeg button").forEach(function(b){b.className=b.dataset.l===LANG?"on":"";
+  b.onclick=function(){if(b.dataset.l===LANG)return;try{localStorage.setItem("lang",b.dataset.l)}catch(e){}location.reload()}})});
+</script>
+<script>
+var TOKEN="__CONDUCTOR_TOKEN__",AIS=["claude","gpt","gemini","kilo"],NAME={claude:"Claude",gpt:"GPT",gemini:"Gemini",kilo:"Kilo"},FREE={kilo:"무료 모델만"};
+var BASE_AIS=AIS.slice(),API_AGENTS={},UPPER=["gpt","claude"],rosterReady=false;
+var ST_KO={off:"꺼짐",cancelled:"중지됨",idle:"대기",running:"작업 중",working:"작업 중",quota_wait:"한도 대기",backoff:"재시도 대기",stopped:"정지",starting:"시작 중",offline:"미연결",pending:"대기",active:"진행 중",done:"완료",failed:"실패",skipped:"생략",published:"게시 완료",quota:"사용 한도",retry:"재시도 예정"};
+var V_KO={approve:"승인",revise:"수정 요청",reject:"반려",pass:"통과",redo:"재작업"};
+var STEP_KO={approved:"승인 확인",plan:"헤드 판단·배분",integrate:"헤드 취합",publish:"결과 게시"};
+V_KO.applied="반영";V_KO.none="변경 없음";V_KO.discarded="적용 취소";V_KO.skipped="적용 생략";
+var lostSince=0,state=null,ins=null,conv=[],events=[],demo=false,lost=false,head="gpt",files=[],sig={};
+var ui={theme:"auto",open:{},h:{},deliver:true,fmt:"docx"};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function hm(iso){if(!iso)return"-";var d=new Date(iso);return isNaN(d)?iso:d.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})}
+function dt(iso){if(!iso)return"-";var d=new Date(iso);if(isNaN(d))return iso;var p=function(n){return(n<10?"0":"")+n};return p(d.getMonth()+1)+"/"+p(d.getDate())+" "+hm(iso)}
+function ago(iso){var s=Math.round((Date.now()-new Date(iso))/1000);if(isNaN(s))return"";if(s<60)return s+"초 전";if(s<3600)return Math.round(s/60)+"분 전";return Math.round(s/3600)+"시간 전"}
+function secs(a,b){var s=Math.round(((b?new Date(b):new Date())-new Date(a))/1000);return isNaN(s)||s<0?"":(s<60?s+"초":Math.floor(s/60)+"분 "+(s%60)+"초")}
+function pill(text,cls){return el("span","pill "+(cls||""),text)}
+function stCls(s){return{done:"p-ok",published:"p-ok",running:"p-run",active:"p-run",working:"p-run",failed:"p-err",quota:"p-warn",quota_wait:"p-warn"}[s]||""}
+function fileUrl(p){return"/api/file?path="+encodeURIComponent(p)}
+function isImg(p){return/\.(png|jpe?g|gif|webp)$/i.test(p)}
+function changed(key,val){var s=JSON.stringify(val);if(sig[key]===s)return false;sig[key]=s;return true}
+function current(){if(!state)return null;return state.task||(state.last_task&&state.last_task.id?state.last_task:null)}
+function verifierOf(c){var r=c&&c.roles||{},h=r.head;return h?(Object.prototype.hasOwnProperty.call(r,"verifier")?(r.verifier!==h?r.verifier:null):(DEF_VER[h]||null)):null}
+function live(s){return s&&(s.state==="running"||s.state==="active")}
+function untilText(iso){var m=Math.round((new Date(iso)-Date.now())/60000);if(isNaN(m))return"";return m<60?m+"분 후":m<1440?Math.round(m/60)+"시간 후":Math.round(m/1440)+"일 후"}
+function dotFor(a){var d=el("span","who");d.style.background=/^api_[a-f0-9]{24}$/.test(a)?("hsl("+parseInt(a.slice(4,8),16)%360+",56%,62%)"):"var(--c-"+a+")";return d}
+/* UI-08 (2026-12-06): logs, commands, JSON, source code and stack traces stay out of the default
+   conversation view; they open only under '원문 보기 (진단)'. */
+var TECH_RE=/```|Traceback \(most recent|^\s*File "[^"]+", line \d+|^\s+at \S+ \(.*:\d+(:\d+)?\)|^\s*[{\[]\s*"[^"]+"\s*:|^\s*(\$|PS [A-Z]:\\|>>>) |exit code \d+|\(exit \d+\)|stderr=|^(diff --git|@@ )/m;
+function technical(t){return TECH_RE.test(String(t||""))}
+function plainText(t){return String(t||"").replace(/```[\s\S]*?(```|$)/g,"(코드·로그 생략 · 세부 결과에서 보기)").replace(/^\s*Traceback \(most recent[\s\S]*$/m,"(오류 원문 생략)")}
+function rawBox(text,label){var w=el("div","rawd"),l=el("span","lnk",label||"원문 보기 (진단)"),r=el("div","raw",String(text||""));r.hidden=true;l.onclick=function(){r.hidden=!r.hidden};w.appendChild(l);w.appendChild(r);return w}   /* a link, not a ▶ row (대표 2026-12-09) */
+function summarize(t){t=String(t||"").trim();var cut=t.indexOf("\n\n");var head=cut>0&&cut<420?t.slice(0,cut):t.slice(0,300);if(head.length<t.length&&cut<=0)head=head.replace(/\s+\S*$/,"")+"…";return{head:head,rest:t.slice(head.replace(/…$/,"").length).trim()}}
+
+/* layout persistence: server file (survives restarts/new ports) + localStorage fallback */
+var saveT=null;function saveUi(){clearTimeout(saveT);saveT=setTimeout(function(){try{localStorage.setItem("ui",JSON.stringify(ui))}catch(e){}
+  if(location.protocol.indexOf("http")===0&&!demo)fetch("/api/ui",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify(ui)}).catch(function(){})},400)}
+function autoGrow(){var t=document.getElementById("input");if(!t)return;var base=ui.inH||0,cap=Math.max(base,Math.round(window.innerHeight*0.3));t.style.maxHeight=cap+"px";
+  t.style.height="auto";t.style.height=Math.max(base,Math.min(t.scrollHeight,cap))+"px"}
+/* input height: drag the bar above the box (대표 2026-12-08); saved with the layout */
+function initInSplit(){var h=document.getElementById("inSplit"),t=document.getElementById("input");if(!h||h.dataset.on)return;h.dataset.on="1";var y0=0,h0=0;
+  h.addEventListener("pointerdown",function(e){y0=e.clientY;h0=t.offsetHeight},true);
+  dragger(h,function(ev){ui.inH=Math.max(30,Math.min(Math.round(h0+(y0-ev.clientY)),Math.round(window.innerHeight*0.6)));autoGrow()},saveUi);
+  h.addEventListener("dblclick",function(){ui.inH=0;saveUi();autoGrow()})}
+function applyHeights(){[].forEach(function(id){var h=ui.h&&ui.h[id];if(h)document.getElementById(id).style.height=h+"px"})}
+function watchHeights(){/* input now grows with its text (one line when empty) */
+  [].forEach(function(id){var e=document.getElementById(id),h0=null;
+    e.addEventListener("mousedown",function(){h0=e.offsetHeight});
+    window.addEventListener("mouseup",function(){if(h0===null)return;var h=e.offsetHeight;if(Math.abs(h-h0)>2){ui.h[id]=h;saveUi()}h0=null})})}
+function applyTheme(t){ui.theme=t;var dark=t==="dark"||(t==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");
+  document.querySelectorAll("#themeSeg button").forEach(function(b){b.className=b.dataset.t===t?"on":""})}
+document.querySelectorAll("#themeSeg button").forEach(function(b){b.onclick=function(){applyTheme(b.dataset.t);saveUi()}});
+/* ⚙ settings (demo-app-dev 화면 설정 방식: 즉시 반영 · 글꼴 이름은 그 글꼴로 · 미리보기 · 크기 ±) */
+var FONTS=[["시스템 기본",""],["맑은 고딕","Malgun Gothic"],["나눔고딕","NanumGothic"],["나눔바른고딕","NanumBarunGothic"],["나눔스퀘어","NanumSquare"],["Pretendard","Pretendard"],["Noto Sans KR","Noto Sans KR"],["굴림","Gulim"],["돋움","Dotum"],["바탕","Batang"],["Segoe UI","Segoe UI"],["Arial","Arial"],["Consolas","Consolas"]];
+var BASE_FS=15,MIN_FS=11,MAX_FS=20,baseSizes=null;
+function hasFont(f){if(!f)return true;var c=document.createElement("canvas").getContext("2d"),t="가나다abcWMi123";return["monospace","serif"].some(function(b){c.font="20px "+b;var w=c.measureText(t).width;c.font='20px "'+f+'",'+b;return c.measureText(t).width!==w})}
+function applyFont(){var fam=ui.font?'"'+ui.font+'",-apple-system,"Segoe UI","Malgun Gothic",sans-serif':"";document.body.style.fontFamily=fam;
+  var delta=(ui.fsize||BASE_FS)-BASE_FS;
+  if(!baseSizes){baseSizes=[];Array.prototype.forEach.call(document.styleSheets,function(sh){try{Array.prototype.forEach.call(sh.cssRules,function(r){if(r.style&&/px$/.test(r.style.fontSize||""))baseSizes.push([r,parseFloat(r.style.fontSize)])})}catch(e){}})}
+  baseSizes.forEach(function(x){x[0].style.fontSize=Math.max(9,x[1]+delta)+"px"});
+  var v=document.getElementById("fsVal");if(v)v.textContent=(ui.fsize||BASE_FS)+"px";var pv=document.getElementById("fontPrev");if(pv)pv.style.fontFamily=fam||"inherit";
+  requestAnimationFrame(drawEdges)}
+function famOf(f){return f?'"'+f+'",sans-serif':'-apple-system,"Segoe UI","Malgun Gothic",sans-serif'}
+function renderFonts(){var box=document.getElementById("fontList"),pv=document.getElementById("fontPrev");box.textContent="";
+  FONTS.filter(function(f){return hasFont(f[1])||f[1]===ui.font}).forEach(function(f){var d=el("div",(ui.font||"")===f[1]?"on":"",f[0]);d.style.fontFamily=famOf(f[1]);
+    d.onmouseenter=function(){pv.style.fontFamily=famOf(f[1])};   /* hover = live preview before choosing */
+    d.onclick=function(){ui.font=f[1];applyFont();saveUi();renderFonts()};box.appendChild(d)});
+  box.onmouseleave=function(){pv.style.fontFamily=famOf(ui.font)}}
+function initSettings(){renderFonts();
+  document.getElementById("fsDown").onclick=function(){ui.fsize=Math.max(MIN_FS,(ui.fsize||BASE_FS)-1);applyFont();saveUi()};
+  document.getElementById("fsUp").onclick=function(){ui.fsize=Math.min(MAX_FS,(ui.fsize||BASE_FS)+1);applyFont();saveUi()};
+  document.getElementById("setBtn").onclick=function(){var p=document.getElementById("setPanel");p.hidden=!p.hidden;if(!p.hidden){loadRules();loadAccounts(false);loadInstall(false);loadPerms();loadSignin();loadRemote();loadGateway();loadProviders();searchModels(true)}};gwInit();
+  document.getElementById("pvSave").onclick=saveProvider;
+  (function(){var t,s=document.getElementById("pvSearch");s.oninput=function(){clearTimeout(t);t=setTimeout(searchModels,400)}})();
+  document.getElementById("pvList").onclick=function(){document.getElementById("pvSearch").value="";searchModels(true)};
+  document.getElementById("pvApply").onclick=applyModels;
+  document.getElementById("pvPaid").onchange=function(e){provApi({op:"paid",on:e.target.checked}).then(function(d){if(d.error){showErr(d.error);e.target.checked=!e.target.checked;return}provState(d);searchModels()})};
+  document.getElementById("accCheck").onclick=function(){loadAccounts(true)};
+  document.getElementById("insCheck").onclick=function(){loadInstall(true)};
+  document.getElementById("rmPair").onchange=function(){var on=this.checked;if(on&&!confirm("기기 승인을 켜면 지금 원격으로 쓰던 휴대폰·PC도 코드로 다시 승인해야 들어올 수 있습니다.\n켤까요?")){this.checked=false;return}
+    api("/api/remote",{op:"pairing",on:on},"바꾸지 못함").then(function(d){if(d&&!d.error)renderRemote(d)})};
+  document.getElementById("rmCode").onclick=function(){api("/api/remote",{op:"code"},"코드를 만들지 못함").then(function(d){if(d&&d.code)document.getElementById("rmCodeBox").textContent="승인 코드 "+d.code+" · "+Math.round(d.ttl/60)+"분 안에 원격 기기에서 입력 (5번까지)"})};
+  document.getElementById("setClose").onclick=function(){document.getElementById("setPanel").hidden=true};
+  document.getElementById("setReset").onclick=function(){if(!confirm("화면 테마·글꼴·글꼴 크기를 초기화할까요? (규칙·공유 설정은 그대로)"))return;ui.font="";ui.fsize=BASE_FS;applyTheme("auto");applyFont();saveUi();renderFonts()};
+  document.getElementById("rulesOn").onchange=function(e){if(rulesCfg){rulesCfg.enabled=e.target.checked;saveRules()}};
+  document.getElementById("shareOn").onchange=saveShare;document.getElementById("shareSave").onclick=saveShare;
+  document.getElementById("shareShow").onclick=function(){var b=document.getElementById("shareFiles");b.hidden=!b.hidden};
+  document.getElementById("rmClose").onclick=function(){document.getElementById("ruleModal").hidden=true};
+  document.getElementById("smClose").onclick=closeSteps;document.getElementById("stepModal").onclick=function(e){if(e.target===this)closeSteps()};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&stepsOpen)closeSteps()});
+  document.querySelectorAll("#rmTabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll("#rmTabs button").forEach(function(x){x.className=x===b?"on":""});
+    document.getElementById("rmEdit").hidden=b.dataset.v!=="edit";document.getElementById("rmApply").hidden=b.dataset.v!=="apply"}});
+  document.getElementById("rmSave").onclick=saveDoc;document.getElementById("rmApplySave").onclick=saveApply;
+  applyFont()}
+var rulesCfg=null;
+function loadRules(){if(demo)return;fetch("/api/rules",{cache:"no-store"}).then(function(r){return r.json()}).then(renderRules).catch(function(){});
+  fetch("/api/share",{cache:"no-store"}).then(function(r){return r.json()}).then(renderShare).catch(function(){})}
+function renderShare(d){if(!d||!d.allow)return;document.getElementById("shareOn").checked=!!d.enabled;document.getElementById("shareAllow").value=d.allow.join("\n");
+  document.getElementById("shareSize").textContent="· "+d.files.length+"개 파일 · "+d.chars.toLocaleString()+"자";
+  var b=document.getElementById("shareFiles");b.textContent="";d.files.forEach(function(f){b.appendChild(el("div",null,f.path+" ("+f.chars.toLocaleString()+"자)"))})}
+function saveShare(){api("/api/share",{enabled:document.getElementById("shareOn").checked,allow:document.getElementById("shareAllow").value.split("\n").map(function(x){return x.trim()}).filter(Boolean)},"공유 목록을 저장하지 못함.").then(function(d){if(d&&d.allow)renderShare(d)})}
+var curDoc=null;
+function openDoc(path){var m=document.getElementById("ruleModal");document.getElementById("rmErr").textContent="";
+  fetch("/api/rules/file?path="+encodeURIComponent(path),{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(d.error){showErr(d.error);return}curDoc=d;
+    document.getElementById("rmTitle").textContent=d.path;document.getElementById("rmOrigin").textContent=d.origin;document.getElementById("rmText").value=d.text;
+    var box=document.getElementById("rmSecs");box.textContent="";d.sections.forEach(function(sec){var r=el("label","rsec"+(sec.level===3?" l3":"")),cb=el("input");cb.type="checkbox";cb.checked=sec.on;cb.value=sec.id;
+      r.appendChild(cb);r.appendChild(el("span",null,sec.title));r.appendChild(el("span","meta",sec.chars.toLocaleString()+"자"));box.appendChild(r)});
+    document.getElementById("rmApplyInfo").textContent="체크한 부분이 작업마다 헤드·검증 AI에게 전달됨";m.hidden=false})}
+function saveDoc(){if(!curDoc)return;if(!confirm(curDoc.path+" 원본을 고쳐 GitHub main에 커밋할까요?"))return;var e=document.getElementById("rmErr");e.textContent="저장 중…";
+  fetch("/api/rules/file",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify({path:curDoc.path,text:document.getElementById("rmText").value,hash:curDoc.hash})})
+  .then(function(r){return r.json()}).then(function(d){if(d.error){e.textContent=d.error;return}curDoc=d;e.textContent="저장·커밋 완료";loadRules()}).catch(function(){e.textContent="저장하지 못함. 연결 확인 필요."})}
+function saveApply(){if(!curDoc||!rulesCfg)return;var on=Array.prototype.map.call(document.querySelectorAll("#rmSecs input:checked"),function(x){return x.value});
+  var src=rulesCfg.sources.filter(function(s){return s.path===curDoc.path});
+  if(src.length){src[0].sections=on;rulesCfg.sources=rulesCfg.sources.filter(function(s){return s.path!==curDoc.path||s===src[0]})}
+  else if(on.length)rulesCfg.sources.push({path:curDoc.path,label:curDoc.origin,sections:on});
+  rulesCfg.sources=rulesCfg.sources.filter(function(s){return s.sections.length});
+  saveRules(function(){document.getElementById("rmErr").textContent="적용 범위 저장됨"})}
+function renderRules(d){if(!d||!d.sources)return;rulesCfg={enabled:d.enabled,sources:d.sources.map(function(s){return{path:s.path,label:s.label,sections:s.sections.filter(function(x){return x.on}).map(function(x){return x.id})}})};
+  document.getElementById("rulesOn").checked=!!d.enabled;document.getElementById("rulesSize").textContent="· 보내는 분량 "+d.chars.toLocaleString()+"자 / 최대 "+d.max.toLocaleString()+"자";
+  var box=document.getElementById("rulesList");box.textContent="";
+  /* global + AI Commander rules always shown; project rules: the 2 most recently used projects shown,
+     the rest folded (same ▶/▼ fold as the main window) — CEO 2026-11-18 */
+  var cat=d.catalog||[],top=cat.filter(function(c){return!/^프로젝트/.test(c.origin)}),proj={};
+  cat.filter(function(c){return/^프로젝트/.test(c.origin)}).forEach(function(c){var g=proj[c.origin]||(proj[c.origin]={origin:c.origin,docs:[],used:0});g.docs.push(c);g.used=Math.max(g.used,(c.applied?1e12:0)+c.updated)});
+  var groups=Object.keys(proj).map(function(k){return proj[k]}).sort(function(a,b){return b.used-a.used});
+  function grp(into,origin,docs){into.appendChild(el("div","rgrp",origin));docs.forEach(function(c){
+    var b=el("button","rbtn"+(c.applied?" on":""),c.name);b.title=c.path;b.appendChild(el("span","meta",c.applied?c.applied+"개 절 적용":"미적용"));b.onclick=function(){openDoc(c.path)};into.appendChild(b)})}
+  var byO={};top.forEach(function(c){(byO[c.origin]=byO[c.origin]||[]).push(c)});Object.keys(byO).forEach(function(o){grp(box,o,byO[o])});
+  groups.slice(0,2).forEach(function(g){grp(box,g.origin,g.docs)});
+  if(groups.length>2)box.appendChild(item("rules/more",[pill("프로젝트 규칙"),"다른 프로젝트 "+(groups.length-2)+"개"],function(dd){groups.slice(2).forEach(function(g){grp(dd,g.origin,g.docs)})},false));
+}
+function saveRules(done){fetch("/api/rules",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify(rulesCfg)}).then(function(r){return r.json()}).then(function(d){if(d.error){showErr(d.error);loadRules();return}renderRules(d);if(done)done()}).catch(function(){showErr("규칙 설정을 저장하지 못함.")})}
+if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){if(ui.theme==="auto")applyTheme("auto")});
+function initUi(done){var fin=function(d){if(d&&typeof d==="object"){ui.theme=d.theme||ui.theme;ui.font=d.font||"";ui.fsize=d.fsize||BASE_FS;ui.open=d.open||{};ui.h=d.h||{};ui.head=d.head||ui.head;if(d.ver)ui.ver=d.ver;if(typeof d.public==="boolean")ui.public=d.public;if(typeof d.deliver==="boolean")ui.deliver=d.deliver;if(d.fmt==="pdf"||d.fmt==="docx")ui.fmt=d.fmt;if(typeof d.project==="string")ui.project=d.project;if(typeof d.nav==="boolean")ui.nav=d.nav;if(typeof d.navW==="number")ui.navW=d.navW;if(typeof d.monH==="number")ui.monH=d.monH;if(typeof d.monW==="number")ui.monW=d.monW;if(typeof d.monPos==="string")ui.monPos=d.monPos;if(typeof d.inH==="number")ui.inH=d.inH}applyTheme(ui.theme);initNav();if(ui.ver&&DEF_VER[ui.ver])ver=ui.ver;if(DEF_VER[ui.head])setHead(ui.head,false);else renderVer();document.getElementById("publicChk").checked=ui.public!==false;setFmt(ui.deliver,ui.fmt);applyHeights();watchHeights();initSettings();loadProviders();done()};
+  try{var l=JSON.parse(localStorage.getItem("ui")||"null");if(l){ui.theme=l.theme||"auto";ui.open=l.open||{};ui.h=l.h||{};ui.head=l.head;if(l.ver)ui.ver=l.ver;if(typeof l.public==="boolean")ui.public=l.public;if(typeof l.deliver==="boolean")ui.deliver=l.deliver;if(l.fmt==="pdf"||l.fmt==="docx")ui.fmt=l.fmt;if(typeof l.project==="string")ui.project=l.project;if(typeof l.nav==="boolean")ui.nav=l.nav;if(typeof l.navW==="number")ui.navW=l.navW;if(typeof l.monH==="number")ui.monH=l.monH;if(typeof l.monW==="number")ui.monW=l.monW;if(typeof l.monPos==="string")ui.monPos=l.monPos;if(typeof l.inH==="number")ui.inH=l.inH}}catch(e){}
+  if(location.protocol.indexOf("http")!==0)return fin(null);
+  fetch("/api/ui",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){fin(d&&Object.keys(d).length?d:null)}).catch(function(){fin(null)})}
+
+function renderHeader(){
+  var r=state.runner||{},t=state.task,stale=(Date.now()-new Date(state.updated))/1000>((r.interval||120)*2+90);
+  var bad=lost||stale||r.state==="stopped",warn=r.state==="quota_wait"||r.state==="backoff";
+  document.getElementById("statusDot").style.background=bad?"var(--err)":warn?"var(--warn)":"var(--ok)";
+  document.getElementById("statusLine").textContent=demo?"예시 화면 (Runner 미연결)":lost?(Date.now()-lostSince>20000?"상태판 서버 연결 끊김 — 이 창을 닫고 AI-Mem.bat dashboard 실행":"상태판 연결 재시도 중…"):bad?(stale?"상태 갱신이 "+ago(state.updated)+" 멈춤 — Runner 확인 필요":"Runner 정지"):warn?(ST_KO[r.state]+" · "+(r.detail||"")):(t?"작업 중 · "+t.id:"정상 · 대기 중");
+  document.getElementById("metaLine").textContent=(r.host||"")+" · 갱신 "+hm(state.updated);
+}
+
+/* ① results: current exchange on top, older ones folded */
+function exchanges(){var by={},order=[];conv.forEach(function(m){var k=m.request||m.task||m.ts;if(!by[k]){by[k]={key:k};order.push(k)}var x=by[k];
+  if(m.kind==="request"){x.req=m}else if(m.kind==="accepted")x.task=m.task;else if(m.kind==="answer"){x.ans=m;x.task=m.task}else if(m.kind==="error")x.err=m;else if(m.kind==="cancel_requested")x.cancelRequested=true;else if(m.kind==="cancelled"){x.cancelled=true;x.cancelRequested=true}});
+  return order.map(function(k){return by[k]}).reverse()}
+function exBlock(x,isCur){
+  var box=el("div","ex"),r=x.req||{},t=state&&state.task,running=t&&x.task&&t.id===x.task;if(x.task)box.id="r-"+x.task;
+  /* chat like other AI apps (대표 2026-12-09, 3rd ask): my message as a bubble on the right, the answer as plain text below,
+     no folding ▶ rows. The AI steps open from "작업 과정" in a separate window. */
+  var q=el("div","q");q.title=dt(r.ts)+" · "+(NAME[r.head]||"")+" 헤드"+(r.verifier?" · 검증 "+NAME[r.verifier]:"")+(r.project?" · 📁 "+r.project.split("/").pop():"")+(r.public?" · 공개(무료 Kilo 가능)":"")+(x.task?" · "+x.task:"");
+  q.appendChild(document.createTextNode(r.text||""));
+  if((r.files||[]).length)q.appendChild(el("span","meta"," 📎"+r.files.length));box.appendChild(q);
+  box.appendChild(el("div","qm",dt(r.ts)+(r.project?" · 📁 "+r.project.split("/").pop():"")));
+  if(r.parent){var pl=el("div","by");pl.appendChild(document.createTextNode("↩ 이전 작업을 고쳐 다시 실행 · "));var lk=el("span","lnk",r.parent);lk.onclick=function(){goRes(r.parent)};pl.appendChild(lk);box.appendChild(pl)}
+  var kids=conv.filter(function(m){return m.kind==="request"&&x.task&&m.parent===x.task});
+  if(kids.length){var kl=el("div","by");kl.appendChild(document.createTextNode("↪ 이 작업의 재실행 · "));kids.forEach(function(k){var e2=exchanges().filter(function(y){return y.req&&y.req.request===k.request})[0],tid=e2&&e2.task;var lk=el("span","lnk",tid||dt(k.ts));lk.style.marginRight="8px";lk.onclick=function(){if(tid)goRes(tid)};kl.appendChild(lk)});box.appendChild(kl)}
+  if(x.ans){var a=el("div","a"),full=String(x.ans.text||""),pl=plainText(full),by=el("div","by");by.appendChild(dotFor(x.ans.head||r.head||head));
+    by.appendChild(document.createTextNode(NAME[x.ans.head]+" · "+(x.ans.mode==="direct"?"바로 답함":"배분·취합·검증")+" · "+(V_KO[x.ans.verdict]||x.ans.verdict||"")+" · "+dt(x.ans.ts)));a.appendChild(by);
+    a.appendChild(document.createTextNode(pl||((x.ans.brief||[]).map(plainText).join("\n"))));   /* whole answer, nothing folded */
+    if(pl!==full)a.appendChild(rawBox(full,"코드·로그 원문 보기 (진단)"));if(x.ans.report)a.appendChild(el("div","by","보고서: "+x.ans.report));
+    var ap=x.ans.applied;if(ap)a.appendChild(el("div","by",(ap.status==="applied"?"✅ 저장소 반영: "+(ap.files||[]).length+"개 파일":ap.status==="none"?"반영할 변경 없음":"⚠ 적용 안 함")+" · "+(ap.note||"")));
+    box.appendChild(a);
+    box.appendChild(fileLinks(x))}
+  else if(x.err)box.appendChild(el("div","a err","접수 실패: "+x.err.text));
+  else{var f=x.task&&ins&&(ins.failed||[]).filter(function(z){return z.task===x.task})[0],lp=x.task&&ins&&ins.last_problem&&ins.last_problem.task===x.task?ins.last_problem:null;
+    if(f&&!running)box.appendChild(probBox(f,x.task));
+    else if(lp&&!running)box.appendChild(probBox(lp,x.task));
+    else if(x.cancelled)box.appendChild(el("div","a wait","■ 중지"));
+    else if(x.cancelRequested)box.appendChild(el("div","a wait","■ 중지 요청됨"));
+    else{var w=el("div","a wait"),ty=el("span","typing");ty.appendChild(el("i"));ty.appendChild(el("i"));ty.appendChild(el("i"));w.appendChild(ty);
+      w.appendChild(document.createTextNode(running?"처리 중 · 진행은 위 모니터에서 보임  ":x.task?"차례를 기다리는 중  ":"Runner가 받아 가는 중(보통 몇 초~1분)  "));
+      if(x.task||r.request)w.appendChild(btn("mini","중지",function(){cancelTask(x.task||"",r.direct?"":(r.request||""))}));box.appendChild(w)}}
+  if(r.text&&!running){var ac=el("div","acts");
+    if(x.ans)ac.appendChild(btn("ghost","📋 복사",function(){try{navigator.clipboard.writeText(plainText(String(x.ans.text||"")));flash("복사함")}catch(e){}}));
+    if(!r.direct){
+      ac.appendChild(btn("ghost","✎ 고쳐서 보내기",function(){editFrom(x)}));
+      ac.appendChild(btn("ghost","↻ 다시 실행",function(){rerun(x)}));
+    }
+    if(x.task)ac.appendChild(btn("ghost","작업 과정",function(){openSteps(x.task)}));
+    if(ac.childNodes.length)box.appendChild(ac)}
+  return box}
+/* AI steps of one task, in their own window (대표 2026-12-09: no ▶ rows in the conversation); every step shown open */
+var stepsOpen=null;
+function openSteps(id){stepsOpen=id;document.getElementById("stepModal").hidden=false;if(!taskData(id))fetchTask(id);renderSteps()}
+function closeSteps(){stepsOpen=null;document.getElementById("stepModal").hidden=true}
+function renderSteps(){if(!stepsOpen)return;var id=stepsOpen,c0=taskData(id),b=document.getElementById("smBody"),top=b.scrollTop,x=exFor(id);b.textContent="";
+  var tt=String((c0&&c0.goal)||(x&&x.req&&x.req.text)||id||"").split("\n")[0].trim();document.getElementById("smTitle").textContent=tt.length>70?tt.slice(0,70)+"…":tt;
+  if(c0&&c0.id){buildTask(b,c0);b.querySelectorAll("details.it").forEach(function(d){d.open=true})}
+  else b.appendChild(el("div","meta",c0?"세부 기록 없음(이 기능 이전 작업).":"불러오는 중…"));b.scrollTop=top}
+/* links inside the conversation, edit/re-run */
+function exFor(id){return exchanges().filter(function(y){return y.task===id})[0]}
+function flashTo(elm){if(!elm)return;var d=elm.closest&&elm.closest("details");while(d){d.open=true;d=d.parentElement&&d.parentElement.closest("details")}elm.scrollIntoView({behavior:"smooth",block:"center"});elm.classList.remove("flash");void elm.offsetWidth;elm.classList.add("flash")}
+function goRes(id){var list=exchanges(),i=-1;list.forEach(function(y,k){if(y.task===id)i=k});if(i<0){showErr(id+" 기록이 목록에 없음(오래된 기록).");return}
+  setTimeout(function(){showEx(i,list[i].key)},60)}
+function dlUrl(p){return fileUrl(p)+"&download=1"}
+function fileLinks(x){var d=el("div","files");d.appendChild(el("span","hint","📄 결과 파일 "));var dv=x.ans.delivery||[],pick=function(re){return dv.filter(function(p){return re.test(p)})[0]},md=pick(/\.md$/),ht=pick(/\.html$/),wd=pick(/\.docx$/),pf=pick(/\.pdf$/);
+  function lk(t,u,dl){var a=el("a",dl?"dl":null,t);a.href=u;if(dl)a.setAttribute("download","");else a.target="_blank";a.rel="noopener";d.appendChild(a)}
+  if(wd)lk("⬇ Word(.docx)",dlUrl(wd),true);if(pf){lk("PDF 열기",fileUrl(pf));lk("⬇ PDF",dlUrl(pf),true)}
+  if(ht)lk("문서 열기",fileUrl(ht));if(md)lk("⬇ Markdown",dlUrl(md),true);if(ht&&!wd&&!pf)lk("⬇ HTML",dlUrl(ht),true);
+  if(!dv.length&&x.ans.report)lk("⬇ 보고서(.md)",dlUrl(x.ans.report),true);
+  if(wd)d.appendChild(el("span","hint","· Word 파일은 구글 드라이브에 올리면 구글 문서로 바로 수정 가능"));else if(ht&&!pf)d.appendChild(el("span","hint","· 문서 열기 후 인쇄(Ctrl+P)하면 PDF로 저장 가능"));
+  if(!d.querySelector("a"))return document.createDocumentFragment();return d}   /* no "없음" line under every answer */
+function editFrom(x){var r=x.req||{};input.value=r.text||"";setTimeout(autoGrow,0);editing={task:x.task||"",request:r.request||"",files:(r.files||[]).length,head:r.head,public:r.public,apply:r.apply};if(typeof r.project==="string"&&r.project!==(ui.project||"")){ui.project=r.project;saveUi();renderProjects()}setFmt(typeof r.deliver==="boolean"?r.deliver:document.getElementById("fmtSel").value!=="none",r.deliver_format||fmtVal());
+  if(r.head&&r.head!==head)setHead(r.head,false);if(r.verifier&&r.verifier!==head)setVer(r.verifier,false);if(typeof r.public==="boolean")document.getElementById("publicChk").checked=r.public;
+  renderEditOf();input.focus();window.scrollTo({top:0,behavior:"smooth"})}
+function renderEditOf(){var b=document.getElementById("editOf");b.textContent="";if(!editing)return;
+  b.appendChild(document.createTextNode("↩ "+(editing.task||"이전 지시")+"를 고쳐서 실행"+(editing.files?" · 첨부 "+editing.files+"개 그대로 사용":"")+"  "));
+  var x=el("span","lnk","취소");x.onclick=function(){editing=null;renderEditOf()};b.appendChild(x)}
+function rerun(x){var r=x.req||{};if(!r.text||demo)return;if(!confirm((x.task||"이 지시")+"를 같은 내용으로 다시 실행할까요?"))return;
+  fetch("/api/submit",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify({text:r.text,head:r.head||head,verifier:r.verifier||"",apply:r.apply!==false,public:!!r.public,deliver:r.deliver!==false,deliver_format:r.deliver_format||"docx",project:r.project||"",parent:x.task||"",reuse:r.request||"",files:[]})})
+  .then(function(q){return q.json()}).then(function(d){if(d.error)showErr(d.error);else{sig={};resStick=true;load()}}).catch(function(){showErr("보내지 못함. 연결 확인 필요.")})}
+var PAGE=10,STEP_PAGE=8,resPage=0,taskPage=0,stepPage={},editing=null,taskCache={};
+function pager(pages,cur,go){var pg=el("div","pager");pg.appendChild(document.createTextNode("페이지 "));for(var i=0;i<pages;i++)(function(i){pg.appendChild(btn("mini"+(i===cur?" on":""),String(i+1),function(){go(i)}))})(i);return pg}
+function exState(x){var f=x.task&&ins&&(ins.failed||[]).filter(function(z){return z.task===x.task})[0];
+  if(state&&state.task&&state.task.id===x.task)return["진행 중","p-run"];if(x.ans)return["완료","p-ok"];if(x.err)return["접수 실패","p-err"];
+  if(f)return f.outcome==="cancelled"?["중지",""]:["실패","p-err"];return x.task?["대기",""]:["요청 중",""]}
+/* ① conversation in time order like a chat (2026-12-06 "순차적으로"): oldest above, newest just above the input.
+   The latest RES_STEP exchanges are shown; "이전 대화 더 보기" at the top loads older ones. */
+var RES_STEP=100000,resShown=RES_STEP,resStick=false,resPinned=true;   /* resStick: jump to the newest after sending */
+function renderResults(){
+  var list=exchanges(),t=state&&state.task;if(!changed("res",[NAME.kilo,conv,t&&t.id,ins&&ins.failed,ins&&ins.last_problem,resShown,t&&t.steps,state&&state.last_task&&state.last_task.id,stepPage,Object.keys(taskCache).map(function(k){return k+(taskCache[k]?1:0)})]))return;
+  var box=document.getElementById("results"),fromEnd=box.scrollHeight-box.scrollTop;box.textContent="";
+  if(!box.dataset.w){box.dataset.w=1;var upd=function(e){if(e&&e.deltaY<0)resPinned=false;clearTimeout(upd.t);upd.t=setTimeout(function(){resPinned=box.scrollHeight-box.scrollTop-box.clientHeight<40},500)};["wheel","touchend","keyup","pointerup"].forEach(function(ev){box.addEventListener(ev,upd,{passive:true})});   /* only the user's own scrolling unpins */if(window.ResizeObserver)new ResizeObserver(function(){if(resPinned)box.scrollTop=box.scrollHeight}).observe(box)}
+  if(!list.length){box.appendChild(el("div","meta","아직 대화 없음. 아래에 지시를 입력하면 여기에 순서대로 쌓임."));renderRecent(list);return}
+  var shown=list.slice(0,resShown).reverse();
+  if(list.length>resShown){var more=el("div","pager");more.appendChild(btn("mini","이전 대화 더 보기 ("+(list.length-resShown)+"건)",function(){resShown+=10;sig.res=null;renderResults()}));box.appendChild(more)}
+  shown.forEach(function(x){var b=exBlock(x,true);b.dataset.key=x.key;box.appendChild(b)});
+  if(resStick)resPinned=true;box.scrollTop=resPinned?box.scrollHeight:box.scrollHeight-fromEnd;resStick=false;renderRecent(list);renderSteps();
+}
+function showEx(i,key){if(i>=resShown){resShown=i+1;sig.res=null;renderResults()}
+  var box=document.getElementById("results"),b=Array.prototype.filter.call(box.querySelectorAll(".ex"),function(e){return e.dataset.key===String(key)})[0];if(b)flashTo(b)}
+
+/* ② visual flow */
+function latestSubs(steps){var by={},order=[];steps.forEach(function(s){if(s.kind!=="worker")return;if(!(s.subtask in by))order.push(s.subtask);by[s.subtask]=s});return order.map(function(k){return by[k]})}
+function node(cls,title,who,s,extra){var n=el("div","node "+cls+" "+((s&&s.state)||"pending"));var b=el("b");if(who)b.appendChild(dotFor(who));b.appendChild(document.createTextNode(title));n.appendChild(b);
+  if(extra)n.appendChild(el("div","t",extra));var tm=el("div","t");tm.dataset.start=live(s)?s.started:"";tm.textContent=live(s)?"진행 "+secs(s.started):s&&s.seconds?(ST_KO[s.state]||"")+" · "+s.seconds+"초":(ST_KO[s&&s.state]||"대기");n.appendChild(tm);return n}
+function renderFlow(){
+  var c=state&&state.task?state.task:null,steps=(c&&c.steps)||[];   /* 대표 2026-12-09: no task → only the map of connected AIs */
+  var gl=c?String(c.goal||c.id||"").split("\n")[0]:"";document.getElementById("monTitle").textContent=gl.length>60?gl.slice(0,60)+"…":gl;
+  var view=steps.map(function(s){return[s.name,s.state,s.seconds,s.label,s.model]});
+  if(!changed("flow",[AIS.map(function(a){return NAME[a]}),c&&c.id,view,c&&c.plan&&c.plan.mode,c&&c.rounds,!!state.task,c?0:[ins&&ins.enabled,ins&&ins.quota,head,ver]]))return;
+  var rows=document.getElementById("rows");rows.textContent="";
+  var ph=document.getElementById("phase");ph.textContent="";
+  document.getElementById("monPane").classList.toggle("idle",!c);
+  if(!c){idleFlow(rows);requestAnimationFrame(drawEdges);return}
+  var hd=(c.roles||{}).head,ver=verifierOf(c),get=function(n){return steps.filter(function(s){return s.name===n})[0]};
+  var plan=get("plan"),subs=latestSubs(steps),ints=steps.filter(function(s){return/^integrate/.test(s.name)}),vers=steps.filter(function(s){return s.kind==="verify"}),pub=get("publish");
+  var ig=ints[ints.length-1],vf=vers[vers.length-1];
+  var act=steps.filter(live)[0];
+  if(act){ph.appendChild(el("span","spin"));ph.appendChild(document.createTextNode(act.name==="plan"?"👑 헤드가 지시를 판단하고 나누는 중":act.kind==="worker"?"⚡ 작업자들이 병렬로 처리 중 ("+subs.filter(function(s){return s.state==="done"}).length+"/"+subs.length+" 완료)":act.kind==="verify"?"🔍 "+NAME[act.assignee]+"가 "+act.title+" 중":/^integrate/.test(act.name)?"👑 헤드가 결과를 모아 취합 중":act.name==="publish"?"결과 게시 중":act.name==="apply"?"🛠 수정 적용·테스트 중":stepLabel(act)))}
+  else if(state.task)ph.appendChild(document.createTextNode("다음 단계 준비 중"));
+  else if(c.outcome&&c.outcome!=="published")ph.appendChild(document.createTextNode(c.outcome==="retry"?"↻ 재시도 예정 · "+dt(c.ended):c.outcome==="cancelled"?"■ 사용자가 중지함 · "+dt(c.ended):"✖ 실패 · "+dt(c.ended)+" — 원인은 대화에"));
+  else ph.appendChild(document.createTextNode("✔ 완료 · "+dt(c.ended)+((c.rounds||[]).length?" · 검증 "+c.rounds.length+"회":"")));
+  if(state.task){ph.appendChild(el("span","grow"));ph.appendChild(btn("stopbtn","■ 작업 중지",function(){cancelTask(state.task.id)}))}
+  var r1=el("div","row");r1.appendChild(node("head n-plan","👑 "+NAME[hd]+" 판단·배분",null,plan,c.plan&&c.plan.mode==="direct"?"나누지 않고 바로 답함":null));rows.appendChild(r1);
+  var r2=el("div","row par");
+  if(subs.length)subs.forEach(function(s){var round=(s.name.match(/·(\d)차$/)||[])[1],why=s.state==="failed"||s.state==="quota"?"⚠ "+(/quota|usage|한도/i.test(s.output||"")?"사용 한도 초과":(s.output||"실패").split("\n")[0].slice(0,40)):(s.title&&s.title.length>26?s.title.slice(0,25)+"…":s.title);
+    var nd=node("n-sub",s.subtask+" · "+NAME[s.assignee]+(round?" ("+round+"차)":/대체$/.test(s.name)?" (대체)":""),s.assignee,s,why);
+    if(s.model||(s.skipped||[]).length){var mt=el("div","t mdl",(s.model?s.model:"")+((s.skipped||[]).length?" · 건너뜀: "+s.skipped.join(", "):""));nd.insertBefore(mt,nd.children[1])}
+    r2.appendChild(nd)});
+  else r2.appendChild(node("n-sub",c.plan&&c.plan.mode==="direct"?"작업 배분 없음":"배분 대기",null,{state:c.plan&&c.plan.mode==="direct"?"skipped":"pending"}));
+  if(r2.children.length>4)r2.classList.add("many");rows.appendChild(r2);
+  var r3=el("div","row");
+  r3.appendChild(node("head n-int","👑 "+NAME[hd]+" 취합"+(ints.length>1?" "+ints.length+"차":""),null,ig||{state:"pending"}));
+  var vr=(c.rounds||[]).filter(function(x){return x.score!=null}).slice(-1)[0];
+  var vtxt=vr?vr.round+"회차 "+vr.score+"/10 · 헤드 "+vr.quality+"/10 → "+(vr.pass?"통과":vr.stopped?"반복 중단":"다시 함")+(vr.pass?"":": "+(vr.stopped||(vr.issues||[])[0]||vr.note||"").slice(0,40)):null;
+  var vl=c.plan&&c.plan.verify_limit!=null?c.plan.verify_limit:3,dk={easy:"쉬움",normal:"보통",hard:"고도"}[c.plan&&c.plan.difficulty]||"";
+  if(vl===0)r3.appendChild(node("ver n-ver","🔍 검증 생략",null,{state:"skipped"},"난이도 쉬움 — 헤드 판단"));
+  else if(!ver)r3.appendChild(node("ver n-ver","🔍 검증 생략",null,{state:"skipped"}));
+  else r3.appendChild(node("ver n-ver","🔍 "+NAME[ver]+" 검증"+(vers.length?" "+vers.length+"/"+vl+"회":" (최대 "+vl+"회)"),ver,vf||{state:"pending"},vtxt||(dk?"난이도 "+dk:null)));
+  var apS=get("apply");if(apS)r3.appendChild(node("head n-app","🛠 "+NAME[hd]+" 적용·테스트",null,apS,c.applied?(c.applied.files||[]).length+"개 파일 · "+(c.applied.note||""):null));
+  r3.appendChild(node("n-pub","✔ 결과 게시",null,pub||{state:"pending"}));rows.appendChild(r3);
+  requestAnimationFrame(drawEdges);
+}
+function meaningful(s,c){if(live(s))return true;if(s.name==="approved")return false;
+  if(s.name==="plan")return!!(c.plan&&(c.plan.notes||(c.plan.subtasks||[]).length||c.plan.mode==="direct"));
+  if(/^integrate/.test(s.name))return s.state!=="pending"&&s.state!=="skipped";
+  var o=String(s.output||"").trim();return o.length>1&&!/^[-–—·.\s]+$/.test(o)&&o!=="대기"}
+function stepLabel(s){if(s.kind==="worker")return s.subtask+" · "+NAME[s.assignee];if(s.kind==="verify")return"🔍 "+(s.title||"검증")+" · "+NAME[s.assignee];if(s.kind==="head")return"👑 "+(s.title||s.name);return STEP_KO[s.name]||s.name}
+function drawEdges(){
+  var svg=document.getElementById("edges"),flow=document.getElementById("flow");while(svg.firstChild)svg.removeChild(svg.firstChild);
+  var fr=flow.getBoundingClientRect(),q=function(s){return flow.querySelector(s)},pl=q(".n-plan"),it=q(".n-int"),vf=q(".n-ver"),pb=q(".n-pub");if(!pl)return;
+  var P=function(e){var r=e.getBoundingClientRect();return{x:r.left+r.width/2-fr.left,t:r.top-fr.top,b:r.bottom-fr.top,l:r.left-fr.left,r:r.right-fr.left,m:r.top+r.height/2-fr.top}};
+  var st=function(e){return/running|active/.test(e.className)?" on":/done|failed|skipped/.test(e.className)?" done":""};
+  var path=function(d,cls){var p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);p.setAttribute("class","edge "+cls);svg.appendChild(p)};
+  var a=P(pl),i=it?P(it):null;
+  flow.querySelectorAll(".n-sub").forEach(function(s){var b=P(s),c=st(s);
+    path("M"+a.x+","+a.b+" C"+a.x+","+(a.b+28)+" "+b.x+","+(b.t-28)+" "+b.x+","+b.t,(c===" on"||/active/.test(pl.className)?"on":c.trim()));
+    if(i)path("M"+b.x+","+b.b+" C"+b.x+","+(b.b+26)+" "+i.x+","+(i.t-26)+" "+i.x+","+i.t,"h"+(/active/.test(it.className)?" on":c===" done"?" done":""))});
+  if(i&&vf){var v=P(vf);path("M"+i.r+","+i.m+" L"+v.l+","+v.m,"v"+st(vf))}
+  var ap=q(".n-app"),mid=ap||pb;
+  if(vf&&mid){var v2=P(vf),p2=P(mid);path("M"+v2.r+","+v2.m+" L"+p2.l+","+p2.m,"h"+st(mid))}
+  if(ap&&pb){var a3=P(ap),p3=P(pb);path("M"+a3.r+","+a3.m+" L"+p3.l+","+p3.m,st(pb).trim())}
+}
+function idleFlow(rows){var hd=head,vr=otherHead(head),on=ins?ins.enabled:null;
+  var r1=el("div","row");r1.appendChild(node("head n-plan","👑 "+NAME[hd]+" 판단·배분",hd,{state:"idle"}));rows.appendChild(r1);
+  var r2=el("div","row par");AIS.forEach(function(a){var off=(on?!on[a]:a==="kilo")||!!(ins&&ins.available&&ins.available[a]===false),qb=ins&&ins.quota&&ins.quota[a];
+    r2.appendChild(node("n-sub",NAME[a],a,{state:off?"off":qb?"quota":"idle"},roleOf(a)||(FREE[a]?"공개 작업만":null)))});if(AIS.length>4)r2.classList.add("many");rows.appendChild(r2);
+  var r3=el("div","row");r3.appendChild(node("head n-int","👑 "+NAME[hd]+" 취합",null,{state:"idle"}));
+  r3.appendChild(node("ver n-ver",vr?"🔍 "+NAME[vr]+" 검증":"🔍 검증 대기",vr,{state:vr?"idle":"skipped"}));r3.appendChild(node("n-pub","✔ 결과 게시",null,{state:"idle"}));rows.appendChild(r3)}
+function dur(s){s=Math.max(0,Math.round(s));return s<60?s+"초":s<3600?Math.floor(s/60)+"분 "+(s%60)+"초":Math.floor(s/3600)+"시간 "+Math.floor(s%3600/60)+"분"}
+function renderTime(){var box=document.getElementById("monTime");if(!box)return;var c=state&&state.task;box.textContent="";if(!c||!c.started)return;
+  var st=new Date(c.started),end=state.task?new Date():new Date(c.ended||Date.now()),took=(end-st)/1000;
+  var est=c.plan&&c.plan.estimate_seconds!=null?c.plan.estimate_seconds:c.estimate;
+  box.appendChild(document.createTextNode("시작 "+dt(c.started)+" · 예상 "+(est?"약 "+dur(Math.ceil(est/60)*60).replace(/ 0초$/,""):"기록 쌓는 중")+" · "));
+  var t=el("span",est&&took>est?"over":"",(state.task?"경과 ":"걸린 시간 ")+dur(took));box.appendChild(t)}
+setInterval(renderTime,1000);
+setInterval(function(){document.querySelectorAll(".node .t[data-start], .lv .t[data-start]").forEach(function(t){if(t.dataset.start)t.textContent="진행 "+secs(t.dataset.start)})},1000);
+
+/* ③ */
+function item(key,parts,build,defOpen){
+  var d=el("details","it");d.open=key in ui.open?ui.open[key]:!!defOpen;
+  d.addEventListener("toggle",function(){ui.open[key]=d.open;saveUi()});
+  var sm=el("summary");parts.forEach(function(p){sm.appendChild(typeof p==="string"?el("span",null,p):p)});d.appendChild(sm);build(d);return d}
+function table(cols,rows){var tb=el("table"),h=el("tr");cols.forEach(function(x){h.appendChild(el("th",null,x))});tb.appendChild(h);rows.forEach(function(r){var tr=el("tr");r.forEach(function(x){tr.appendChild(el("td",null,x==null?"":String(x)))});tb.appendChild(tr)});return tb}
+function attention(c){var items=[];
+  if(c&&c.integration&&(c.integration.verdict==="revise"||c.integration.verdict==="reject"))items.push(["warn",V_KO[c.integration.verdict]+": "+((c.integration.reasons||[])[0]||"")]);
+  var rs=(c&&c.rounds)||[],last=rs[rs.length-1];if(last&&last.pass===false&&!state.task)items.push(["warn","검증 3회 후에도 기준 미달 — "+(last.note||"")]);
+  if(ins){AIS.forEach(function(a){if(ins.today[a]&&ins.today[a].quota)items.push(["warn",NAME[a]+" 오늘 한도 오류 "+ins.today[a].quota+"회"])});var n=AIS.filter(function(a){return ins.enabled[a]}).length;if(n<2)items.push(["warn","켜진 AI "+n+"개 — 배분·교차검증 제한"])}
+  if(c&&c.plan&&(c.plan.deferred||[]).length)items.push(["info","헤드가 미룬 일: "+c.plan.deferred.join(" · ")]);
+  return items}
+function taskList(){var ids=[];if(state&&state.task)ids.push(state.task.id);exchanges().forEach(function(x){if(x.task&&ids.indexOf(x.task)<0)ids.push(x.task)});
+  var lt=state&&state.last_task;if(lt&&lt.id&&ids.indexOf(lt.id)<0)ids.splice(state.task?1:0,0,lt.id);return ids}
+function taskData(id){if(state.task&&state.task.id===id)return state.task;if(state.last_task&&state.last_task.id===id)return state.last_task;return taskCache[id]}
+function fetchTask(id){if(taskCache[id]!==undefined||demo)return;taskCache[id]=null;
+  fetch("/api/task?id="+encodeURIComponent(id),{cache:"no-store"}).then(function(r){return r.ok?r.json():{}}).then(function(d){taskCache[id]=d&&d.id?d:{};sig.res=null;renderResults();renderSteps()}).catch(function(){delete taskCache[id]})}
+function taskState(c,id){if(state.task&&state.task.id===id)return["진행 중","p-run"];var x=exFor(id);if(x)return exState(x);
+  return c&&c.outcome==="published"?["완료","p-ok"]:c&&c.outcome==="cancelled"?["중지",""]:c&&c.outcome?["실패","p-err"]:["-",""]}
+function buildTask(box,c){var id=c.id,steps=c.steps||[],ig=c.integration;
+    box.appendChild(item(id+"/order",[el("span","tm",dt(c.started)),pill("지시"),"원문 · 헤드 "+(NAME[(c.roles||{}).head]||"-")+" · 우선순위 "+(c.priority||3)],function(d){
+      d.appendChild(el("div","pre",c.goal||""));var th=el("div","thumbs");
+      (c.attachments||[]).forEach(function(p){var a=el("a");a.href=fileUrl(p);a.target="_blank";if(isImg(p)){var im=el("img");im.src=fileUrl(p);im.alt=p;a.appendChild(im)}else a.textContent="📄 "+p.split("/").pop();th.appendChild(a)});if(th.childNodes.length)d.appendChild(th)},false));
+    steps.forEach(function(s){if(!meaningful(s,c))return;
+      var who=s.assignee||(s.name==="plan"||/^integrate/.test(s.name)?(c.roles||{}).head:null),parts=[el("span","tm",dt(s.started)),pill(ST_KO[s.state]||s.state||"대기",stCls(s.state))];
+      if(who)parts.push(pill(NAME[who]||who,s.kind==="verify"?"p-ver":s.kind==="worker"?"p-run":"p-head"));
+      parts.push(stepLabel(s)+(s.model?" ["+s.model+"]":"")+(s.kind==="worker"&&s.title?" — "+s.title:"")+(s.seconds?" · "+s.seconds+"초":""));if(s.label)parts.push(pill(V_KO[s.label]||s.label));
+      box.appendChild(item(id+"/"+s.name,parts,function(d){
+        if(s.name==="plan"&&c.plan){d.appendChild(el("div","pre",c.plan.notes||(c.plan.mode==="direct"?"바로 답함":"")));
+          if((c.plan.subtasks||[]).length)d.appendChild(table(["작업","담당","우선","내용","배정 이유"],c.plan.subtasks.map(function(x){return[x.id,NAME[x.assignee]||x.assignee,x.priority,x.title,x.why]})));return}
+        if(/^integrate/.test(s.name)){if(ig&&s.name==="integrate"){(ig.reasons||[]).forEach(function(x){d.appendChild(el("div","pre","• "+x))});(ig.fixes||[]).forEach(function(x){d.appendChild(el("div","pre","✎ 보완: "+x))});(ig.next||[]).forEach(function(x){d.appendChild(el("div","pre","다음: "+x))});
+          if((c.scores||[]).length)d.appendChild(table(["작업","작업자","정확","완성","효율","코멘트"],c.scores.map(function(x){return[x.subtask,NAME[x.worker],x.accuracy,x.completeness,x.efficiency,x.comment]})))}
+          d.appendChild(el("div","pre meta","최종 결과 본문은 대화에서 확인"));return}
+        if(s.output&&technical(s.output)){d.appendChild(el("div","pre",plainText(s.output).slice(0,600)));d.appendChild(rawBox(s.output))}
+        else d.appendChild(el("div","pre",s.output||(live(s)?"작업 중…":s.state==="pending"?"대기":"")));
+        if((s.live||[]).length)d.appendChild(rawBox(s.live.map(function(x){return hm(x.ts)+"  "+x.t}).join("\n"),"진행 기록 "+s.live.length+"줄 보기 (진단)"))},false))});
+  var rs=(c.rounds||[]).filter(function(x){return x.round});
+  if(rs.length)box.appendChild(item(id+"/rounds",[el("span","tm",""),pill("검증 기록","p-ver"),rs.length+"회 · 마지막 "+(rs[rs.length-1].score!=null?rs[rs.length-1].quality+"/10":"-")],function(d){
+    d.appendChild(table(["회차","검증 점수","헤드 판정","결과","문제점·이유","다시 한 작업"],rs.map(function(x){return[x.round,x.score!=null?x.score+"/10 ("+NAME[x.verifier]+")":"-",x.quality!=null?x.quality+"/10":"-",
+      x.skipped?"생략":x.failed?"검증 실패":x.pass?"통과":x.stopped?"반복 중단":"다시 함",x.skipped||x.failed||x.stopped||(x.issues||[]).join(" / ")||x.note||"",(x.redo||[]).map(function(r){return r.subtask+"→"+NAME[r.assignee]}).join(", ")]})))},false));
+  var qrows=quotaDelta(c);if(qrows.length)box.appendChild(item(id+"/quota",[el("span","tm",""),pill("사용량"),"작업 시작 → 마감 · "+qrows.length+"개 구간"],function(d){d.appendChild(table(["AI","구간","시작","마감","변화"],qrows))},false));
+  var shown=steps.filter(function(s){return meaningful(s,c)}).length;
+  if(!shown)box.appendChild(el("div","meta","표시할 AI 작업 결과 없음(빈 결과는 숨김)."));
+  /* Paginate the rows within each instruction, independently of instruction pagination. */
+  var rows=Array.prototype.slice.call(box.children),pageCount=Math.ceil(rows.length/STEP_PAGE);
+  if(pageCount>1){
+    var page=Math.min(Math.max(0,stepPage[id]||0),pageCount-1);
+    box.textContent="";
+    rows.slice(page*STEP_PAGE,(page+1)*STEP_PAGE).forEach(function(row){box.appendChild(row)});
+    box.appendChild(pager(pageCount,page,function(p){stepPage[id]=p;sig.res=null;renderResults()}));
+  }}
+function renderDetail(){   /* settings retain alerts and AI settings only; task failures remain in conversation (2026-12-09) */
+  if(document.activeElement&&document.activeElement.classList.contains("model-in"))return;
+  if(!changed("detail",[events.slice(0,60),ins,state.failed]))return;
+  var box=document.getElementById("detail");box.textContent="";
+  var at=attention(null),qa=el("div","attn");at.forEach(function(i){qa.appendChild(el("div","r "+i[0],i[1]))});
+  if(ins&&ins.quota)Object.keys(ins.quota).forEach(function(m){var q=ins.quota[m],r=el("div","r warn",NAME[m]+" 사용 한도 초과 — "+untilText(q.until)+" 복구 예정, 그때까지 배분 제외  ");
+    r.appendChild(btn("mini","지금 다시 사용",function(){api("/api/quota-clear",{member:m})}));r.appendChild(el("div","meta",q.reason));qa.appendChild(r)});
+  if(qa.childNodes.length){var s0=el("div","setsec");s0.appendChild(qa);box.appendChild(s0)}
+  var d=document.getElementById("aiStats");d.textContent="";
+    var tb=table(["AI","오늘","헤드 평가(정확·완성·효율)","모델"],[]);
+    AIS.forEach(function(a){var t=(ins&&ins.today[a])||{},s=(ins&&ins.scores[a])||{n:0},tr=el("tr");
+      [NAME[a]+(ins&&!ins.enabled[a]?" (꺼짐)":""),(t.calls||0)+"회 · "+Math.round(t.seconds||0)+"초"+(t.tokens_in!=null||t.tokens_out!=null?" · "+((t.tokens_in||0)+(t.tokens_out||0)).toLocaleString()+" 토큰":"")+(t.quota?" · 한도 "+t.quota:""),s.n?s.accuracy+" · "+s.completeness+" · "+s.efficiency+" ("+s.n+"건)":"-"].forEach(function(x){tr.appendChild(el("td",null,String(x)))});
+      if(API_AGENTS[a]){tr.appendChild(el("td",null,API_AGENTS[a].model));tb.appendChild(tr);return}
+      if(a==="kilo"){var td=el("td"),ks=el("select","model-in"),km=(ins&&ins.kilo_models)||[],cur=(ins&&ins.models&&ins.models.kilo)||"";
+        ks.title="무료 모델만 표시. 고른 모델을 먼저 쓰고, 쉬는 중이거나 한도면 다른 무료 모델로 넘어감. 무료 모델은 보낸 내용을 학습에 쓸 수 있어 공개 작업에만 씀";
+        var o0=el("option",null,"자동 (무료 "+km.length+"종 순서대로)");o0.value="";ks.appendChild(o0);
+        km.forEach(function(m){var o=el("option",null,m.name+" (무료)");o.value=m.id;ks.appendChild(o)});ks.value=cur;
+        ks.onchange=function(){setModel("kilo",ks.value)};td.appendChild(ks);tr.appendChild(td);tb.appendChild(tr);return}
+      var td=el("td"),mi=el("input","model-in");mi.setAttribute("list","models-"+a);mi.value=(ins&&ins.models&&ins.models[a])||"";mi.placeholder=FREE[a]||"기본값(최소 미디움)";if(FREE[a])mi.disabled=true;mi.title="비우면 CLI 기본 모델. haiku·mini·lite 불가"+(a==="gemini"?" · 목록: agy models":"");
+      mi.onchange=function(){setModel(a,mi.value.trim())};mi.onkeydown=function(e){if(e.key==="Enter")mi.blur()};td.appendChild(mi);tr.appendChild(td);tb.appendChild(tr)});
+    d.appendChild(tb)
+}
+
+function aiChip(a,c,mode){   /* mode "lane": status only (대표 2026-12-07); "bar": one-line compact with switch */
+  var on=ins?!!ins.enabled[a]:a!=="kilo",available=!ins||!ins.available||ins.available[a]!==false,ag=(state.agents||{})[a]||{},busy=ag.state==="working",qb=ins&&ins.quota&&ins.quota[a],roles=(c&&c.roles)||{};
+  var ch=el("div","chip"+(busy?" busy":"")+(on&&!qb&&available?"":" off"));ch.appendChild(dotFor(a));ch.appendChild(el("b",null,NAME[a]));
+  var role=roleOf(a);   // 헤드 · 검증 · 서브 (the third upper AI)
+  var viaApi=a==="gemini"&&qb&&ins&&ins.gemini_api;if(viaApi)ch.className=ch.className.replace(" off","");if(qb)ch.title="한도 판단 근거: "+String(qb.reason||"").slice(0,300);
+  var stx=(!available&&!viaApi?"미연결":viaApi?"구독 한도 · 공개 작업은 API로":qb?"한도 · "+untilText(qb.until)+" 복구":on?(busy?"작업 중":(FREE[a]?"공개 작업만":"대기")):"꺼짐");
+  var qbit=quotaBit(a);
+  var pair=mode==="bar"&&PAIR[a]&&((head==="gpt"&&otherHead(head)==="claude")||(head==="claude"&&otherHead(head)==="gpt"));if(pair)ch.className=ch.className.replace(" off","");
+  if(mode==="bar"){if(role&&!pair)ch.appendChild(el("span","r role"+(role==="서브"?" sub":""),role));else if(qb&&!viaApi)ch.appendChild(el("span","r","한도"));
+    if(qbit){var qt=qbit.lastChild,m=qt&&qt.nodeType===3&&/(\d+%)$/.exec(qt.textContent);if(m||/limited|warn/.test(qbit.className)){qbit.title=stx+"\n"+qbit.title;ch.appendChild(qbit)}}ch.title=(ch.title?ch.title+"\n":"")+NAME[a]+" · "+stx+(role?" · "+role:"")}
+  else{ch.appendChild(el("span","r",stx+(role?" · "+role:"")));if(qbit&&mode!=="lane")ch.appendChild(qbit)}   /* lane: one text line, usage bars stay in the AI row below (대표 2026-12-08) */
+  if(mode==="lane")return ch;
+  if(pair){   /* GPT·Claude: no on/off, one is always 헤드 and the other 검증; pressing either flips both (CEO 2026-12-07 21:36 "XOR") */
+    var rb=el("button","rolesw "+(a===head?"h":"v"),a===head?"헤드":"검증");rb.type="button";rb.title="누르면 GPT와 Claude의 헤드·검증이 서로 바뀜";
+    rb.onclick=function(){setHead(a===head?PAIR[a]:a,true)};ch.appendChild(rb);return ch}
+  var sw=el("label","sw"),inp=el("input");inp.type="checkbox";inp.checked=on&&available&&(!qb||viaApi);inp.disabled=!available&&!viaApi;inp.title=qb&&!viaApi?"한도 표시 지우고 지금 다시 사용":on?"끄기(배분 제외)":"켜기";
+  inp.onchange=function(){if(qb&&!viaApi&&on){inp.checked=false;   /* blocked by usage limit, not switched off: offer to retry now */
+      if(confirm(NAME[a]+"는 사용 한도 때문에 "+untilText(qb.until)+"까지 쉬는 중임.\n한도 표시를 지우고 지금 다시 쓸까요? (실제 한도가 남아 있지 않으면 다시 막힘)"))api("/api/quota-clear",{member:a});return}
+    toggle(a,inp.checked)};sw.appendChild(inp);sw.appendChild(el("span"));ch.appendChild(sw);return ch}
+var pairOn={};
+function renderOrderAis(){var c=current();
+  var box=document.getElementById("orderAis");box.textContent="";box.appendChild(el("span","hint","사용할 AI"));AIS.forEach(function(a){box.appendChild(aiChip(a,c,"bar"))})}
+/* ② live progress (2026-11-30): what each AI is doing right now, from its CLI stream */
+function headOf(s,c){return s.assignee||(s.name==="plan"||/^integrate/.test(s.name)||s.name==="apply"?(c&&c.roles||{}).head:null)}
+function liveSteps(c){return((c&&c.steps)||[]).filter(function(s){return(s.live||[]).length})}
+function liveCard(s,c){var who=headOf(s,c),key="live/"+(c&&c.id)+"/"+s.name,open=!!ui.open[key];
+  var card=el("div","lv "+(s.state||"")+(open?" open":"")),h=el("div","lh");if(who)h.appendChild(dotFor(who));
+  h.appendChild(document.createTextNode(stepLabel(s)+(who&&s.kind!=="worker"&&s.kind!=="verify"?" · "+NAME[who]:"")));
+  h.appendChild(pill(ST_KO[s.state]||s.state||"",stCls(s.state)));
+  var more=el("span","lnk",open?"접기":"전체");more.onclick=function(){ui.open[key]=!open;saveUi();sig.live=null;renderLive()};h.appendChild(more);
+  var tm=el("span","t");tm.dataset.start=live(s)?s.started||"":"";tm.textContent=live(s)?"진행 "+secs(s.started):s.seconds?s.seconds+"초":"";h.appendChild(tm);card.appendChild(h);
+  var lines=s.live||[],shown=open?lines:lines.slice(-5),b=el("div","lb");
+  shown.forEach(function(x,i){var ln=el("div","ln"+(i===shown.length-1&&live(s)?" last":""));ln.appendChild(el("span","tm",hm(x.ts)));ln.appendChild(document.createTextNode(x.t));b.appendChild(ln)});
+  card.appendChild(b);setTimeout(function(){b.scrollTop=b.scrollHeight},0);return card}
+function renderLive(){var box=document.getElementById("liveBox");if(!box)return;var c=current(),running=!!(state&&state.task);
+  var ls=running?liveSteps(c):[],fresh=function(s){return live(s)||ui.liveAll||(Date.now()-new Date(s.live_at))<90000};
+  var show=ls.filter(fresh).sort(function(a,b){return(live(b)?1:0)-(live(a)?1:0)||String(b.live_at).localeCompare(String(a.live_at))});
+  if(!changed("live",[c&&c.id,running,show.map(function(s){return[s.name,s.state,s.live_at]}),ui.liveAll,ui.open]))return;
+  box.textContent="";if(!running||!ls.length)return;
+  var hd=el("div","livehead");hd.appendChild(el("b",null,"🔴 실시간 진행"));hd.appendChild(el("span","meta","AI별 최근 진행 줄 · 2.5초마다 갱신"));hd.appendChild(el("span","grow"));
+  var all=el("label","hint"),cb=el("input");cb.type="checkbox";cb.checked=!!ui.liveAll;cb.onchange=function(){ui.liveAll=cb.checked;saveUi();renderLive()};all.appendChild(cb);all.appendChild(document.createTextNode(" 끝난 단계도 보기"));hd.appendChild(all);
+  box.appendChild(hd);var g=el("div","livegrid");show.forEach(function(s){g.appendChild(liveCard(s,c))});
+  if(!show.length)g.appendChild(el("div","meta","지금 진행 줄을 보내는 AI 없음 (무료 모델·Gemini는 끝날 때 한 번에 옴)"));box.appendChild(g)}
+/* settings: account connection (2026-11-30). Only CLI sign-in state; no secrets stored */
+var ACC_CLS={connected:"p-ok",not_logged_in:"p-err",not_installed:"p-err",unknown:"p-warn",error:"p-warn"};
+function renderAccounts(d){var box=document.getElementById("accList");box.textContent="";
+  document.getElementById("accWhen").textContent="";
+  var rows=(d&&d.members)||[],manage=d&&typeof d.can_manage==="boolean"?d.can_manage:/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+  if(!rows.length){box.appendChild(el("div","meta","미확인"));return}
+  rows.forEach(function(r){var row=el("div","acc"),n=el("div","an");n.dataset.member=r.member;
+    var cli=String(r.cli||r.member);n.dataset.cli=cli.charAt(0).toUpperCase()+cli.slice(1);
+    var name=r.member==="kilo"?n.dataset.cli:(NAME[r.member]||r.member);
+    n.appendChild(dotFor(r.member));n.appendChild(document.createTextNode(name));row.appendChild(n);
+    var dd=el("div","ad"),top=el("div"),status=r.member==="kilo"&&!r.installed&&r.state==="connected"?"not_installed":r.state;
+    top.appendChild(pill(status===r.state?(r.state_ko||r.state):"설치 안 됨",ACC_CLS[status]));
+    var detail=String(r.detail||""),email=detail.match(/[A-Za-z0-9]\*+@[A-Za-z0-9.-]+/),service=String(r.service||"");if(r.member==="kilo")service="Kilo Gateway";
+    if(r.member==="gpt"&&r.state==="connected"&&detail.indexOf("ChatGPT 계정")>=0)service="ChatGPT 구독";
+    if(r.state==="connected"&&detail.indexOf("종량제")>=0)service="API 키";
+    if(service)top.appendChild(document.createTextNode(" "+service));dd.appendChild(top);
+    if(r.state==="connected"||r.state==="unknown"){var identity=[];if(r.account_email)identity.push(r.account_email);else if(email)identity.push(email[0]);if(r.account_plan)identity.push(r.account_plan);else if(email&&r.member==="claude"){var bits=detail.split(" · ");if(bits[0]===email[0]&&bits[1]&&bits[1].indexOf("⚠")<0&&bits[1]!=="claude.ai")identity.push(bits[1]);}if(identity.length)dd.appendChild(el("div","meta",identity.join(" · ")));else if(r.installed&&detail.indexOf("종량제")<0)dd.appendChild(el("div","meta","계정 확인 불가"));}
+    if(detail.indexOf("종량제")>=0)dd.appendChild(el("div","meta",detail.split(" · ").filter(function(x){return x.indexOf("종량제")>=0}).join(" · ")));
+    else if(r.state==="error"&&detail)dd.appendChild(el("div","meta",detail));
+    if(!r.installed&&r.install){var ih=el("div","meta");ih.appendChild(document.createTextNode("설치: "));var code=el("code",null,r.install);code.title="눌러서 복사";code.onclick=function(){try{navigator.clipboard.writeText(r.install);flash("복사함")}catch(e){}};ih.appendChild(code);dd.appendChild(ih)}
+    if(r.installed){var cb=el("div","meta accops");
+      function add(label,op){var b=btn("mini",label,function(){if(op!=="disconnect"||confirm(name+" 연결을 해제할까요?"))accOp(op,r.member)});b.disabled=!manage;cb.appendChild(b)}
+      if(r.state==="connected")add("연결 해제","disconnect");
+      else{add("연결","connect");if(r.state==="unknown")add("연결 해제","disconnect")}
+      cb.appendChild(el("span","accnote"));cb.lastChild.id="accnote-"+r.member;dd.appendChild(cb)}
+    row.appendChild(dd);box.appendChild(row)})}
+/* install check + real call test (2026-12-06, requirements 3절 INS-01·03·04) */
+var INS_CLS={ok:"p-ok",warn:"p-warn",fail:"p-err"},INS_KO={ok:"정상",warn:"참고",fail:"필요"};
+function renderInstall(d){var box=document.getElementById("insList");box.textContent="";
+  document.getElementById("insWhen").textContent=d&&d.checked?" · "+dt(d.checked)+" 점검":"";
+  var rows=((d&&d.items)||[]).filter(function(i){return i.key.indexOf("ai-")!==0||i.key==="ai-any"});
+  if(!rows.length){box.appendChild(el("div","meta","미확인"));return}
+  rows.forEach(function(i){var row=el("div","acc"),n=el("div","an",i.title);row.appendChild(n);var dd=el("div","ad"),top=el("div");top.appendChild(pill(INS_KO[i.level],INS_CLS[i.level]));top.appendChild(document.createTextNode(" "+i.detail));dd.appendChild(top);
+    if(i.fix)dd.appendChild(el("div","meta","→ "+i.fix));row.appendChild(dd);box.appendChild(row)})}
+function loadInstall(refresh){if(demo){renderInstall({checked:new Date().toISOString(),items:[{key:"python",title:"Python",level:"ok",detail:"3.12.4",fix:""},{key:"git",title:"Git",level:"fail",detail:"찾지 못함",fix:"Git을 설치하세요."}]});return}
+  var b=document.getElementById("insCheck");if(refresh){b.disabled=true;b.textContent="점검 중…"}
+  var req=refresh?fetch("/api/install",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:"{}"}):fetch("/api/install",{cache:"no-store"});
+  req.then(function(r){return r.json()}).then(function(d){if(d.error){showErr(d.error);return}renderInstall(d);if(refresh)loadAccounts(false);else if(!(d.items||[]).length)loadInstall(true)})
+    .catch(function(){showErr("설치 점검을 하지 못함.")}).then(function(){b.disabled=false;b.textContent="점검"})}
+/* first run: no upper AI connected yet -> open settings once so the user can connect one (INS-02) */
+function firstRun(){if(demo)return;fetch("/api/install",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){
+  if(d.checked)return d;return fetch("/api/install",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:"{}"}).then(function(r){return r.json()})}).then(function(d){
+  if((d.items||[]).some(function(i){return i.key==="ai-any"&&i.level==="fail"})){var p=document.getElementById("setPanel");if(p.hidden)document.getElementById("setBtn").click();renderInstall(d)}}).catch(function(){})}
+/* 원격 접속 (2026-12-06, 7절): device approval, sessions, access log; managed from this PC only */
+var RM_EV={"pairing-on":"기기 승인 켬","pairing-off":"기기 승인 끔","device-paired":"기기 승인됨","device-revoked":"기기 해제"};
+function renderRemote(d){document.getElementById("rmPair").checked=!!d.pairing;var box=document.getElementById("rmDevices");box.textContent="";
+  (d.devices||[]).forEach(function(x){var r=el("div","meta");r.appendChild(document.createTextNode((x.expired?"(만료) ":"")+x.name+(x.login?" · "+x.login:"")+" · 최근 "+dt(x.last_seen)+" · "+dt(x.expires)+"까지 "));
+    r.appendChild(btn("mini","해제",function(){if(!confirm(x.name+"\n\n이 기기의 접속을 끊을까요?"))return;api("/api/remote",{op:"revoke",id:x.id},"해제하지 못함").then(function(n){if(n&&!n.error)loadRemote()})}));box.appendChild(r)});
+  if(d.pairing&&!(d.devices||[]).length)box.appendChild(el("div","meta","승인된 기기 없음"));
+  var lg=document.getElementById("rmLog");if(d.log){lg.textContent="";d.log.slice().reverse().slice(0,30).forEach(function(e){lg.appendChild(el("div","meta",dt(e.ts)+" · "+(e.from==="remote"?"원격":"이 PC")+(e.login?" "+e.login:"")+" · "+(e.event?(RM_EV[e.event]||e.event)+(e.name?" "+e.name:""):(e.method+" "+e.path))+(e.result==="denied"?" · 거부":"")))})}}
+function loadRemote(){if(demo||location.protocol.indexOf("http")!==0)return;
+  exGet("/api/remote").then(renderRemote).catch(function(){document.getElementById("remoteSec").hidden=true})}
+/* 외부 AI 게이트웨이 (2026-12-06, 대표 결정 "앱 조작·게이트웨이도 개발"): off by default, secret shown once */
+function renderGateway(d){var on=!!d.enabled;document.getElementById("gwState").textContent=on?" 켜짐":" 꺼짐";
+  var t=document.getElementById("gwToggle");t.textContent=on?"끄기":"켜기";t.dataset.state=on?"on":"off";
+  document.getElementById("gwSubmit").checked=!!d.allow_submit;document.getElementById("gwApps").checked=!!d.allow_apps;
+  document.getElementById("gwSubmit").disabled=document.getElementById("gwApps").disabled=!on;
+  var sb=document.getElementById("gwSecret");if(d.token){sb.textContent="";sb.appendChild(el("div","meta","비밀 주소 (지금 한 번만 표시, 다른 곳에 저장 안 됨):"));
+    var c=el("code","",(location.origin||"")+d.path);c.style.wordBreak="break-all";sb.appendChild(c)}else if(!on)sb.textContent="";
+  var lg=document.getElementById("gwLog");lg.textContent="";var h=(d.log||[]).slice().reverse();if(!h.length)lg.appendChild(el("div","meta","기록 없음"));
+  h.forEach(function(e){lg.appendChild(el("div","meta",dt(e.ts)+" · "+(e.call||"")+" · "+(e.result==="denied"?"거부":e.result==="rate"?"한도 초과":e.result==="origin"?"출처 거부":e.result)))})}
+function siVal(id){return document.getElementById(id).value.trim()}
+function renderSignin(d){var sec=document.getElementById("siSec");sec.hidden=false;
+  var u=d.user,pn=function(p){return p==="github"?"GitHub":"Google"};
+  document.getElementById("siState").textContent=u?"· "+u.id+" ("+pn(u.provider)+")":(d.active?"· 켜짐":"· 꺼짐");
+  document.getElementById("siOut").hidden=!u;document.getElementById("siIn").hidden=!!u||!d.active||!d.local;var cfg=document.getElementById("siCfg");cfg.hidden=!(d.local&&d.providers);if(cfg.hidden)return;
+  [["Gh","github"],["Go","google"]].forEach(function(x){var p=d.providers[x[1]]||{},i=document.getElementById("si"+x[0]+"Id"),s=document.getElementById("si"+x[0]+"Sec");
+    if(document.activeElement!==i)i.value=p.client_id||"";s.value="";s.placeholder=p.secret_set?"Client Secret (저장됨)":"Client Secret"});
+  var a=document.getElementById("siAllow");if(document.activeElement!==a)a.value=(d.allow||[]).join("\n");
+  document.getElementById("siOn").checked=!!d.enabled;document.getElementById("siLocal").checked=!!d.local_required;
+  var b=(d.base||location.origin).replace(/\/$/,"");document.getElementById("siCb").textContent="OAuth 앱에 등록할 콜백 주소 — GitHub: http://127.0.0.1/auth/github/callback · Google(데스크톱 앱 유형): 등록 불필요, 웹 유형이면 "+b+"/auth/google/callback"}
+function loadSignin(){if(demo||location.protocol.indexOf("http")!==0)return;siInit();
+  exGet("/api/signin").then(renderSignin).catch(function(){document.getElementById("siSec").hidden=true})}
+function siInit(){var b=document.getElementById("siSave");if(b.dataset.on)return;b.dataset.on="1";
+  b.onclick=function(){api("/api/signin",{github:{client_id:siVal("siGhId"),client_secret:siVal("siGhSec")},google:{client_id:siVal("siGoId"),client_secret:siVal("siGoSec")},
+    allow:document.getElementById("siAllow").value,local_required:document.getElementById("siLocal").checked,enabled:document.getElementById("siOn").checked},"저장하지 못함").then(function(d){if(d&&!d.error){flash("저장됨");loadSignin()}})};
+  document.getElementById("siOut").onclick=function(){fetch("/auth/logout",{method:"POST",headers:{"X-Conductor-Token":TOKEN}}).then(function(){location.reload()})}}
+function loadGateway(){if(demo||location.protocol.indexOf("http")!==0)return;
+  exGet("/api/gateway").then(renderGateway).catch(function(){document.getElementById("gwSec").hidden=true})}
+function gwInit(){var t=document.getElementById("gwToggle");if(!t||t.dataset.on)return;t.dataset.on="1";
+  t.onclick=function(){var on=t.dataset.state==="on";
+    if(on){if(!confirm("게이트웨이를 끌까요?\n\n지금 비밀 주소는 다시 쓸 수 없게 됩니다."))return}
+    else if(!confirm("외부 AI 게이트웨이를 켤까요?\n\n새 비밀 주소가 한 번만 표시됩니다. 처음에는 읽기 전용입니다."))return;
+    api("/api/gateway",{op:on?"disable":"enable"},"바꾸지 못함").then(function(d){if(d&&!d.error){renderGateway(d);if(!d.token)loadGateway()}})};
+  ["gwSubmit","gwApps"].forEach(function(id){var b=document.getElementById(id);b.onchange=function(){
+    if(b.checked&&!confirm((id==="gwSubmit"?"외부 AI가 작업을 지시할 수 있게 할까요?":"외부 AI가 'AI 실행 허용'한 앱을 열 수 있게 할까요?")+"\n\n언제든 끌 수 있습니다.")){b.checked=false;return}
+    var o={op:"options"};o[id==="gwSubmit"?"allow_submit":"allow_apps"]=b.checked;api("/api/gateway",o,"바꾸지 못함").then(function(){loadGateway()})}})}
+var PERM_KO={"grant-read":"읽기 허용",revoke:"해제",grant:"실행 허용",launch:"실행","ai-on":"AI 실행 허용","ai-off":"AI 실행 해제","ai-launch":"AI가 실행","write-on":"AI 수정 허용","write-off":"AI 수정 해제",enable:"켬",disable:"끔",options:"설정 변경"};
+/* user-added model services (2026-12-09): free public workers only, key stays on this PC */
+function provApi(body){return fetch("/api/providers",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){try{return JSON.parse(t)}catch(e){return {error:"응답 "+r.status+(r.status===405?": 커맨더가 아직 새 버전으로 바뀌지 않음(잠시 뒤 다시)":"")}}})})}
+function renderWorkerCapacity(){var box=document.getElementById("workerCapacity"),cap=ins&&ins.worker_capacity;if(!box)return;
+  var count=Object.keys(PROVS).reduce(function(n,k){return n+(PROVS[k].models||[]).length},0);
+  box.textContent=(PROVS_LOADED?"등록 모델 "+count+"개":"등록 모델 —")+(cap?" · 등록 상한 없음 · 병렬 작업 최대":"");
+  var sel=document.getElementById("parallelLimit");if(!sel)return;sel.disabled=!cap;if(!cap)return;
+  if(sel.options.length!==cap.max_parallel){sel.textContent="";for(var i=1;i<=cap.max_parallel;i++){var o=el("option",null,String(i));o.value=String(i);sel.appendChild(o)}}
+  if(document.activeElement!==sel)sel.value=String(cap.parallel_subtasks);sel.onchange=function(){post({parallel_limit:Number(sel.value)},"저장하지 못함.")}}
+function renderProviders(list){PROVS={};PROVS_LOADED=true;list.forEach(function(p){PROVS[p.name]=p});var box=document.getElementById("provList");box.textContent="";renderWorkerCapacity();
+  if(!list.length)return
+  list.forEach(function(p){var r=el("div","r"),note=el("span","meta");
+    r.appendChild(el("b",null,(p.display_name||p.name)+" "));r.appendChild(pill(p.has_key?"키 있음":"키 없음",p.has_key?"p-ok":"p-err"));
+    r.appendChild(document.createTextNode(" API · "+(p.format==="anthropic"?"Anthropic":"OpenAI")+" · "+p.models.map(function(m){return (p.model_names||{})[m]||m}).join(", ")+" · 시간당 "+p.free_limit_per_hour+"회 "));
+    r.appendChild(btn("mini","수정",function(){document.getElementById("pvName").value=p.name;document.getElementById("pvFormat").value=p.format;document.getElementById("pvUrl").value=p.base_url;document.getElementById("pvModels").value=p.models.join(", ");document.getElementById("pvLimit").value=p.free_limit_per_hour;document.getElementById("pvKey").value=""}));
+    r.appendChild(btn("mini","모델 목록",function(){note.textContent=" 불러오는 중…";provApi({op:"models",name:p.name}).then(function(d){note.textContent=" "+(d.error||(d.models||[]).join(", ")||"목록 없음")}).catch(function(){note.textContent=" 요청 실패"})}));
+    r.appendChild(btn("mini","연결 해제",function(){if(!confirm((p.display_name||p.name)+" 연결을 해제할까요?"))return;provApi({op:"remove",name:p.name}).then(function(d){if(d.error)showErr(d.error);else renderProviders(d.providers)})}));
+    r.appendChild(note);box.appendChild(r)})}
+/* online model list: check = add, uncheck = remove, saved with '선택 저장' (CEO 2026-12-09) */
+var PROVS={},PSEL={},PKEY={},PROVS_LOADED=false;
+function modelOn(x){var k=x.name+"|"+x.model;if(k in PSEL)return PSEL[k].on;var p=PROVS[x.name];return !!(p&&p.models.indexOf(x.model)>=0)}
+var PROWS=[],DOCS={};
+function searchModels(all){var q=document.getElementById("pvSearch").value.trim(),box=document.getElementById("pvResults");if(!all&&q.length===1)return;
+  box.textContent="";box.appendChild(el("div","meta","불러오는 중…"));
+  provApi({op:"search",q:q}).then(function(d){if(d.error){box.textContent="";box.appendChild(el("div","meta",d.error));return}
+    PROWS=(d.results||[]).filter(function(x){return x.free||PAID});
+    PROWS.sort(function(a,b){return (modelOn(b)?1:0)-(modelOn(a)?1:0)});   // connected first
+    drawModels()}).catch(function(){box.textContent="";box.appendChild(el("div","meta","목록을 불러오지 못함"))})}
+function drawModels(){var box=document.getElementById("pvResults"),max=60;box.textContent="";
+  if(!PROWS.length){box.appendChild(el("div","meta","목록 없음"));return}
+  PROWS.slice(0,max).forEach(function(x){var r=el("label","pvrow"),c=el("input");c.type="checkbox";c.checked=modelOn(x);
+    c.onchange=function(){PSEL[x.name+"|"+x.model]={on:c.checked,x:x};if(x.doc)DOCS[x.name]=x.doc;drawKeys()};
+    r.title=x.provider+" · "+x.model+(x.context?" · "+Math.round(x.context/1000)+"K":"");
+    r.appendChild(c);r.appendChild(el("span","pvname",x.model_name));r.appendChild(el("span","meta",x.provider));if(!x.free)r.appendChild(pill("유료","p-err"));
+    var p=PROVS[x.name];if(p&&p.models.indexOf(x.model)>=0)r.appendChild(pill("연결됨","p-ok"));box.appendChild(r)});
+  if(PROWS.length>max)box.appendChild(el("div","meta",PROWS.length+"개 중 "+max+"개 표시"));drawKeys()}
+function drawKeys(){var box=document.getElementById("pvKeys"),need={};box.textContent="";
+  Object.keys(PSEL).forEach(function(k){var s=PSEL[k],p=PROVS[s.x.name];if(s.on&&!(p&&p.has_key))need[s.x.name]=s.x.provider});
+  Object.keys(need).forEach(function(n){var r=el("div","pvrow"),ki=el("input");ki.type="password";ki.autocomplete="off";ki.placeholder="API 키";ki.value=PKEY[n]||"";
+    ki.title="이 PC의 secrets.local.env에만 저장";ki.oninput=function(){PKEY[n]=ki.value.trim()};r.appendChild(el("span","pvname",need[n]+" 키"));r.appendChild(ki);
+    var doc=DOCS[n];if(doc&&/^https:\/\//.test(doc)){var a=el("a","mini","키 받기");a.href=doc;a.target="_blank";a.rel="noopener";r.appendChild(a)}box.appendChild(r)})}
+function applyModels(){var note=document.getElementById("pvApplyNote"),groups={};
+  Object.keys(PSEL).forEach(function(k){var s=PSEL[k],g=groups[s.x.name]||(groups[s.x.name]={x:s.x,on:[],off:[]});(s.on?g.on:g.off).push(s.x.model)});
+  var names=Object.keys(groups);if(!names.length){note.textContent=" 바뀐 선택 없음";return}
+  var free=document.getElementById("pvFree2").checked,errs=[],chain=Promise.resolve();note.textContent=" 저장 중…";
+  names.forEach(function(n){chain=chain.then(function(){var g=groups[n],p=PROVS[n],models=((p&&p.models)||[]).filter(function(m){return g.off.indexOf(m)<0});
+    g.on.forEach(function(m){if(models.indexOf(m)<0)models.push(m)});
+    var namesByModel=Object.assign({},(p&&p.model_names)||{});Object.keys(PSEL).forEach(function(k){var s=PSEL[k];if(s.on&&s.x.name===n)namesByModel[s.x.model]=s.x.model_name||s.x.model});
+    var req=!models.length?(p?provApi({op:"remove",name:n}):Promise.resolve({ok:true})):provApi({op:"save",name:n,format:g.x.format,base_url:(p&&p.base_url)||g.x.base_url,models:models,key:PKEY[n]||"",limit:(p&&p.free_limit_per_hour)||null,free_confirmed:free,display_name:g.x.provider,model_names:namesByModel,route_kind:g.x.route_kind||(p&&p.route_kind)||null});
+    return req.then(function(d){if(d.error)errs.push(g.x.provider+": "+d.error);else{Object.keys(PSEL).forEach(function(k){if(k.indexOf(n+"|")===0)delete PSEL[k]});delete PKEY[n]}})})});
+  chain.then(function(){note.textContent=errs.length?" "+errs.join(" / "):" 저장됨";loadProviders();setTimeout(function(){searchModels()},300)}).catch(function(){note.textContent=" 요청 실패"})}
+function loadProviders(){if(demo||location.protocol.indexOf("http")!==0)return;fetch("/api/providers",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){provState(d);renderProviders(d.providers||[])}).catch(function(){})}
+/* '유료 API 허용' on + models added: they may head or verify too (CEO decision 2026-12-09) */
+var PAID=false;
+function provState(d){PAID=!!d.paid;var c=document.getElementById("pvPaid");if(c)c.checked=PAID;}
+function syncAgentRoster(){
+  if(!ins||!Array.isArray(ins.api_agents))return;
+  API_AGENTS={};AIS=BASE_AIS.slice();
+  Object.keys(FREE).forEach(function(a){if(a!=="kilo")delete FREE[a]});
+  ins.api_agents.forEach(function(a){
+    if(!/^api_[a-f0-9]{24}$/.test(a.id)||API_AGENTS[a.id])return;
+    API_AGENTS[a.id]=a;AIS.push(a.id);NAME[a.id]=a.name;
+    if(!a.private)FREE[a.id]="공개 작업만";
+  });
+  [state&&state.task,state&&state.last_task].forEach(function(t){
+    Object.keys((t&&t.roles&&t.roles.agent_names)||{}).forEach(function(m){if(!NAME[m])NAME[m]=t.roles.agent_names[m]})
+  });
+  NAME.kilo="Kilo";
+  var options=(ins.upper_members||["gpt","claude"]).filter(function(m){return AIS.indexOf(m)>=0});
+  UPPER=options;
+  if(!changed("roster",[AIS.map(function(m){return [m,NAME[m]]}),options]))return;
+  if(!rosterReady&&ui.head&&options.indexOf(ui.head)>=0)head=ui.head;
+  if(options.indexOf(head)<0)head=options[0]||"";
+  if(!rosterReady&&ui.ver&&ui.ver!==head&&options.indexOf(ui.ver)>=0)ver=ui.ver;
+  if(ver===head||options.indexOf(ver)<0)ver=defaultVerifier(head);
+  rosterReady=true;
+  [["headSeg","h"],["verSeg","v"]].forEach(function(row){
+    var seg=document.getElementById(row[0]);seg.textContent="";
+    options.forEach(function(m){var b=el("button",null,NAME[m]);b.dataset[row[1]]=m;
+      b.onclick=function(){if(row[1]==="h")setHead(m,true);else setVer(m,true)};seg.appendChild(b)})
+  });
+  renderVer();sig.flow=null;sig.detail=null;sig.res=null;
+}
+function saveProvider(){var g=function(i){return document.getElementById(i)},note=g("pvNote");note.textContent=" 저장 중…";
+  provApi({op:"save",name:g("pvName").value.trim(),format:g("pvFormat").value,base_url:g("pvUrl").value.trim(),models:g("pvModels").value,key:g("pvKey").value.trim(),limit:parseInt(g("pvLimit").value,10)||null,free_confirmed:g("pvFree").checked})
+    .then(function(d){if(d.error){note.textContent=" "+d.error;return}g("pvKey").value="";note.textContent=" 저장됨";renderProviders(d.providers)})
+    .catch(function(){note.textContent=" 요청 실패"})}
+function loadPerms(){var box=document.getElementById("permList");if(demo||location.protocol.indexOf("http")!==0)return;
+  exGet("/api/permissions").then(function(d){box.textContent="";var h=(d.history||[]).slice().reverse();if(!h.length){box.appendChild(el("div","meta","기록 없음"));return}
+    h.slice(0,30).forEach(function(x){box.appendChild(el("div","meta",dt(x.ts)+" · "+(x.kind==="app"?"앱":x.kind==="project"?"프로젝트":x.kind==="gateway"?"게이트웨이":"저장장치")+" "+(PERM_KO[x.action]||x.action)+" · "+x.target))})}).catch(function(){})}
+function accOp(op,m){if(demo)return;var note=document.getElementById("accnote-"+m);if(note)note.textContent=" 처리 중…";
+  fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify({op:op,member:m})}).then(function(r){return r.json()}).then(function(d){
+    if(d.error){if(note)note.textContent="";showErr(d.error);return}
+    if(d.accounts)renderAccounts(d.accounts);note=document.getElementById("accnote-"+m);
+    if(note)note.textContent=" "+(d.note||"")+(d.hint?" "+d.hint:"")+(d.manual?" · 직접 실행: "+d.manual:"");
+    if(d.opened){setTimeout(function(){loadAccounts(true)},20000);setTimeout(function(){loadAccounts(true)},60000)}})
+    .catch(function(){showErr("요청 실패. 연결 확인 필요.")})}
+function loadAccounts(refresh){if(demo){renderAccounts({checked:new Date().toISOString(),members:[{member:"claude",state:"connected",state_ko:"연결됨",service:"Claude 구독 (Pro·Max)",detail:"p***@gmail.com · max",login:"claude auth login"},{member:"gpt",state:"not_logged_in",state_ko:"로그인 필요",service:"ChatGPT 구독 (Plus·Pro)",detail:"로그인되어 있지 않음",login:"codex login"}]});return}
+  var btnEl=document.getElementById("accCheck");if(refresh){btnEl.disabled=true;btnEl.textContent="확인 중…"}
+  var req=refresh?fetch("/api/accounts",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:"{}"}):fetch("/api/accounts",{cache:"no-store"});
+  req.then(function(r){return r.json()}).then(function(d){if(d.error){showErr(d.error);return}renderAccounts(d);if(!refresh&&(!(d.members||[]).length||d.stale))loadAccounts(true)})
+    .catch(function(){showErr("계정 상태를 확인하지 못함.")}).then(function(){btnEl.disabled=false;btnEl.textContent="다시 확인"})}
+/* usage bars per AI (2026-11-30): official read (GPT), Claude's own stream, own records (Gemini, Kilo) */
+var QST={ok:"여유",warn:"주의",limited:"한도",unknown:"확인 불가"};
+function quotaBit(a){var l=ins&&ins.limits&&ins.limits[a];if(!l)return null;
+  var w=(l.windows||[]).filter(function(x){return x.pct!=null}),top=w.slice().sort(function(x,y){return y.pct-x.pct})[0],s=el("span","qb "+(l.state||"unknown"));
+  if(top){var bar=el("span","qbar"),i=el("i");i.style.width=Math.max(2,Math.min(100,top.pct))+"%";bar.appendChild(i);s.appendChild(bar);s.appendChild(document.createTextNode(top.name+" "+Math.round(top.pct)+"%"))}
+  else s.appendChild(document.createTextNode(l.state==="limited"?"한도":l.state==="ok"?"정상":"사용량 확인 불가"));
+  s.title=(l.windows||[]).map(function(x){return x.name+" "+(x.pct==null?"?":Math.round(x.pct)+"%")+(x.used!=null?" ("+x.used+"/"+x.limit+"회)":"")+(x.reset?" · 초기화 "+dt(x.reset):"")}).concat(["출처: "+(l.source||"-")+" · "+dt(l.at)+" 확인"],l.note?[l.note]:[]).join("\n");
+  return s}
+function quotaDelta(c){var a0=c.quota_start||{},a1=c.quota_end||{},out=[];AIS.forEach(function(a){var w0=((a0[a]||{}).windows)||[],w1=((a1[a]||{}).windows)||[];
+    w1.forEach(function(x){if(x.pct==null)return;var y=w0.filter(function(z){return z.name===x.name})[0],b=y&&y.pct!=null?y.pct:null;
+      out.push([NAME[a],x.name,b==null?"-":Math.round(b)+"%",Math.round(x.pct)+"%",b==null?"-":(x.pct-b>=0?"+":"")+Math.round(x.pct-b)+"%p"])})});return out}
+function renderAll(){if(!state)return;
+  syncAgentRoster();renderWorkerCapacity();
+  if(state.task&&state.task.roles&&state.task.roles.head&&headTouched!==state.task.id&&state.task.roles.head!==head)setHead(state.task.roles.head,false);
+  renderHeader();renderOrderAis();renderResults();renderFlow();renderLive();renderDetail();renderTime()}
+
+function load(){
+  if(location.protocol.indexOf("http")!==0){demoMode();return}
+  Promise.all([fetch("/api/status",{cache:"no-store"}).then(function(r){if(!r.ok)throw r;return r.json()}),
+    fetch("/api/history?n=300",{cache:"no-store"}).then(function(r){return r.ok?r.json():[]}),
+    fetch("/api/insights",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}),
+    fetch("/api/conversation",{cache:"no-store"}).then(function(r){return r.ok?r.json():[]})])
+  .then(function(v){demo=false;lost=false;state=v[0];events=v[1]||[];ins=v[2];conv=v[3]||[];renderAll()})
+  .catch(function(){if(state&&!demo){if(!lost)lostSince=Date.now();lost=true;renderHeader()}else demoMode()});
+}
+function demoMode(){demo=true;var n=Date.now(),iso=function(s){return new Date(n-s*1000).toISOString()};
+  state={updated:iso(3),runner:{state:"running",host:"예시",interval:120},agents:{claude:{state:"idle"},gpt:{state:"working"},gemini:{state:"working"}},failed:[],
+   task:{id:"CHAT-예시",goal:"demo-app README와 코드가 어긋나는 점을 찾아줘",priority:2,roles:{head:"claude",workers:["gemini","gpt","claude"]},started:iso(150),attachments:[],
+    plan:{mode:"split",notes:"탐색은 Gemini, 정밀 대조는 GPT",deferred:["성능 측정"],subtasks:[{id:"S1",assignee:"gemini",priority:1,title:"README 기능 목록 정리",why:"저렴"},{id:"S2",assignee:"gemini",priority:1,title:"코드 구조 정리",why:"저렴"},{id:"S3",assignee:"gpt",priority:2,title:"불일치 정밀 대조",why:"정밀 검토"}]},
+    steps:[{name:"approved",state:"done"},{name:"plan",state:"done",started:iso(150),seconds:20},{name:"S1·gemini",kind:"worker",subtask:"S1",assignee:"gemini",title:"README 기능 목록 정리",state:"done",started:iso(128),seconds:71,output:"기능 6개…"},{name:"S2·gemini",kind:"worker",subtask:"S2",assignee:"gemini",title:"코드 구조 정리",state:"running",started:iso(60)},{name:"S3·gpt",kind:"worker",subtask:"S3",assignee:"gpt",title:"불일치 정밀 대조",state:"running",started:iso(35)},{name:"integrate",state:"pending"},{name:"publish",state:"pending"}]}};
+  ins={today:{claude:{calls:2,seconds:95,quota:0},gpt:{calls:1,seconds:40,quota:0},gemini:{calls:5,seconds:610,quota:0}},scores:{claude:{n:0},gpt:{n:1,accuracy:4,completeness:4,efficiency:3},gemini:{n:3,accuracy:3,completeness:3.7,efficiency:4}},enabled:{claude:true,gpt:true,gemini:true},models:{},
+    quota:{gemini:{until:new Date(n+138*3600e3).toISOString(),reason:"Individual quota reached. Resets in 138h45m"}},
+    failed:[{task:"CHAT-이전실패",ts:iso(4000),reason:"[WinError 5] 액세스가 거부되었습니다: status.tmp -> status.json",title:"PC 파일 잠금",action:"대시보드와 Runner가 같은 파일을 동시에 썼음. 자동으로 다시 실행함."}],last_problem:{}};
+  conv=[{kind:"request",request:"r1",head:"gpt",text:"상태판 화면 개선안 요약해줘",ts:iso(3000),files:[]},{kind:"accepted",request:"r1",task:"CHAT-이전",ts:iso(2990)},{kind:"answer",request:"r1",task:"CHAT-이전",head:"gpt",mode:"split",verdict:"approve",ts:iso(2700),text:"핵심: 입력을 위로, 진행은 가운데, 세부는 아래.\n\n세부 1) …\n세부 2) …"},
+    {kind:"request",request:"r2",head:"claude",text:"demo-app README와 코드가 어긋나는 점을 찾아줘",ts:iso(170),files:[]},{kind:"accepted",request:"r2",task:"CHAT-예시",ts:iso(160)}];events=[];renderAll()}
+
+function post(body,msg){if(demo)return;fetch("/api/agents",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(d){if(d.error)showErr(d.error);sig={};load()}).catch(function(){showErr(msg)})}
+function api(path,body,msg){if(demo)return Promise.resolve();return fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(d){if(d.error)showErr(d.error);sig={};load();return d}).catch(function(){showErr(msg||"요청 실패. 연결 확인 필요.")})}
+function cancelTask(id,request){if(!id&&!request)return;if(!confirm((id||request)+" 작업을 중지할까요? 실행 중인 AI 호출을 바로 끊음."))return;api("/api/cancel",{task:id||"",request:request||""})}
+function retryTask(id){api("/api/retry",{task:id})}
+function btn(cls,text,fn){var b=el("button",cls,text);b.onclick=function(e){e.preventDefault();e.stopPropagation();fn()};return b}
+function probBox(p,id){var stop=p.outcome==="cancelled";var box=el("div","prob"+(stop?" stop":/한도|잠금|네트워크|저장소 변경/.test(p.title)?" warn":""));var top=el("div");top.appendChild(el("b",null,(p.outcome==="retry"?"↻ 재시도 예정 · ":stop?"■ 중지 · ":"✖ 실패 · ")+p.title));
+  top.appendChild(document.createTextNode(" — "+p.action+" "));if(id&&p.outcome!=="retry")top.appendChild(btn("mini","다시 시도",function(){retryTask(id)}));box.appendChild(top);
+  if(p.reason)box.appendChild(rawBox((id?id+" · ":"")+p.reason,"오류 원문 보기 (진단)"));return box}
+function toggle(a,on){post({member:a,enabled:on},"저장하지 못함.")}
+function setModel(a,m){post({member:a,model:m},"모델을 저장하지 못함.")}
+function showErr(t){document.getElementById("err").textContent=t||""}
+
+/* composer */
+/* head and verifier: each one of GPT·Claude·Gemini, never the same AI (CEO 2026-12-06) */
+var DEF_VER={gpt:"claude",claude:"gpt",gemini:"claude"},ver=null;
+/* head ⇄ verifier alternate between GPT and Claude only; Gemini stays 서브 (CEO 2026-12-07 21:22).
+   Picking either row's AI sets both rows: head X ⇒ verifier is the other one. */
+var PAIR={gpt:"claude",claude:"gpt"};
+function defaultVerifier(h){var p=PAIR[h]||DEF_VER[h];return UPPER.indexOf(p)>=0&&p!==h?p:(UPPER.filter(function(m){return m!==h})[0]||null)}
+function otherHead(h){return ver&&ver!==h&&UPPER.indexOf(ver)>=0?ver:defaultVerifier(h)}
+function roleOf(a){return a===head?"헤드":a===otherHead(head)?"검증":AIS.indexOf(a)>=0?"서브":""}
+function renderVer(){var v=otherHead(head);
+  document.querySelectorAll("#verSeg button").forEach(function(b){b.className=b.dataset.v===v?"on":"";b.title=b.dataset.v===v?"검증":"검증 선택"});
+  document.querySelectorAll("#headSeg button").forEach(function(b){b.className=b.dataset.h===head?"on":"";b.title=b.dataset.h===head?"헤드":"헤드 선택"})}
+function setVer(v,fromUser){
+  if(UPPER.indexOf(v)<0)return;
+  if(v===head){var other=otherHead(head);if(other)setHead(other,fromUser);return}
+  ver=v;if(fromUser){ui.ver=v;saveUi()}renderVer();sig.flow=null;if(state){renderOrderAis();renderFlow()}
+}
+document.querySelectorAll("#verSeg button").forEach(function(b){b.onclick=function(){setVer(b.dataset.v,true)}});
+function setHead(h,fromUser){
+  if(UPPER.indexOf(h)<0){if(fromUser)return;h=UPPER[0]||""}
+  var prev=head;head=h;
+  if(ver===h)ver=prev!==h&&UPPER.indexOf(prev)>=0?prev:defaultVerifier(h);
+  if(!ver||UPPER.indexOf(ver)<0)ver=defaultVerifier(h);
+  if(fromUser)ui.ver=ver;
+  renderVer();
+  if(fromUser){ui.head=h;saveUi();headTouched=state&&state.task?state.task.id:null;
+    if(state&&state.task&&state.task.roles&&state.task.roles.head!==h){api("/api/head",{task:state.task.id,head:h});document.getElementById("err").textContent="진행 중인 "+state.task.id+"의 헤드를 "+NAME[h]+"로 바꿈"}}
+  sig.orderAis=null;sig.lane=null;sig.flow=null;if(state){renderOrderAis();renderFlow()}
+}
+var headTouched=null;
+document.getElementById("publicChk").addEventListener("change",function(e){ui.public=e.target.checked;saveUi()});
+document.getElementById("fmtSel").addEventListener("change",function(e){var v=e.target.value;ui.deliver=v!=="none";if(v!=="none")ui.fmt=v;syncFmt();saveUi()});
+function syncFmt(){document.getElementById("deliverChk").checked=document.getElementById("fmtSel").value!=="none"}
+function setFmt(deliver,fmt){document.getElementById("fmtSel").value=deliver===false?"none":(fmt==="pdf"?"pdf":"docx");syncFmt()}
+function fmtVal(){var v=document.getElementById("fmtSel").value;return v==="none"?(ui.fmt||"docx"):v}
+// Double-click any task ID (new CHAT_… or old CHAT-…-…) to select the whole ID and copy it.
+var ID_RE=/[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]+){2,}/g;
+document.addEventListener("dblclick",function(e){if(e.target.closest&&e.target.closest("textarea,input"))return;
+  var pos=document.caretPositionFromPoint?document.caretPositionFromPoint(e.clientX,e.clientY):null,rg=!pos&&document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;
+  var node=pos?pos.offsetNode:rg&&rg.startContainer,off=pos?pos.offset:rg&&rg.startOffset;if(!node||node.nodeType!==3)return;
+  var t=node.textContent,m;ID_RE.lastIndex=0;while((m=ID_RE.exec(t))){if(off>=m.index&&off<=m.index+m[0].length&&/\d/.test(m[0])){
+    var r=document.createRange();r.setStart(node,m.index);r.setEnd(node,m.index+m[0].length);var sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+    copyText(m[0]);break}}});
+function copyText(v){var done=function(){flash("복사됨: "+v)};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,function(){try{document.execCommand("copy");done()}catch(e){}});else{try{document.execCommand("copy");done()}catch(e){}}}
+function flash(t){var f=document.getElementById("flash");if(!f){f=el("div",null);f.id="flash";document.body.appendChild(f)}f.textContent=t;f.className="show";clearTimeout(flash.t);flash.t=setTimeout(function(){f.className=""},1400)}
+document.querySelectorAll("#headSeg button").forEach(function(b){b.onclick=function(){setHead(b.dataset.h,true)}});
+var ALLOWED=/\.(png|jpe?g|gif|webp|pdf|txt|md|csv|json)$/i;
+function addFiles(list){showErr("");Array.prototype.forEach.call(list,function(f){
+  var name=f.name||("붙여넣은이미지-"+Date.now()+"."+((f.type||"image/png").split("/")[1]||"png"));
+  if(!ALLOWED.test(name)){showErr("지원하지 않는 형식: "+name);return}if(f.size>10*1024*1024){showErr("10MB 이하만 첨부 가능: "+name);return}if(files.length>=8){showErr("첨부는 8개까지.");return}
+  var rd=new FileReader();rd.onload=function(){files.push({name:name,type:f.type,data:String(rd.result).split(",")[1],url:f.type.indexOf("image/")===0?String(rd.result):""});renderAtt()};rd.readAsDataURL(f)})}
+function renderAtt(){var box=document.getElementById("att");box.textContent="";files.forEach(function(f,i){var d=el("div","f");if(f.url){var im=el("img");im.src=f.url;d.appendChild(im)}d.appendChild(el("span",null,f.name.length>18?f.name.slice(0,16)+"…":f.name));var x=el("button",null,"×");x.title="빼기";x.onclick=function(){files.splice(i,1);renderAtt()};d.appendChild(x);box.appendChild(d)})}
+var input=document.getElementById("input"),comp=document.getElementById("composer");
+input.addEventListener("paste",function(e){var it=(e.clipboardData||{}).items||[],imgs=[];for(var i=0;i<it.length;i++){if(it[i].kind==="file"){var f=it[i].getAsFile();if(f)imgs.push(f)}}if(imgs.length){e.preventDefault();addFiles(imgs)}});
+["dragenter","dragover"].forEach(function(t){comp.addEventListener(t,function(e){e.preventDefault();comp.classList.add("drag")})});
+["dragleave","drop"].forEach(function(t){comp.addEventListener(t,function(e){e.preventDefault();comp.classList.remove("drag")})});
+comp.addEventListener("drop",function(e){if(e.dataTransfer&&e.dataTransfer.files)addFiles(e.dataTransfer.files)});
+document.getElementById("attachBtn").onclick=function(){document.getElementById("file").click()};
+document.getElementById("file").onchange=function(e){addFiles(e.target.files);e.target.value=""};
+input.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+document.getElementById("send").onclick=send;
+function send(){var text=input.value.trim();if(!text){showErr("지시를 입력하세요.");return}if(demo){showErr("Runner에 연결된 화면에서만 보낼 수 있음.");return}if(UPPER.indexOf(head)<0){showErr("사용 가능한 헤드 AI가 없습니다.");return}
+  var btn=document.getElementById("send");btn.disabled=true;showErr("");
+  fetch("/api/submit",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify({text:text,head:head,verifier:otherHead(head)||"",apply:document.getElementById("applyChk").checked,public:document.getElementById("publicChk").checked,deliver:document.getElementById("deliverChk").checked,deliver_format:fmtVal(),project:ui.project||"",parent:editing?editing.task:"",reuse:editing?editing.request:"",files:files.map(function(f){return{name:f.name,data:f.data}})})})
+  .then(function(r){return r.json()}).then(function(d){btn.disabled=false;if(d.error){showErr(d.error);return}input.value="";autoGrow();editing=null;renderEditOf();try{sessionStorage.removeItem("draft")}catch(e){}files=[];renderAtt();resStick=true;load()})
+  .catch(function(){btn.disabled=false;showErr("보내지 못함. 연결 확인 필요.")})}
+input.addEventListener("input",function(){autoGrow();showErr("");try{sessionStorage.setItem("draft",input.value)}catch(e){}});
+try{input.value=sessionStorage.getItem("draft")||""}catch(e){}
+setTimeout(function(){initInSplit();autoGrow()},0);window.addEventListener("resize",autoGrow);
+
+/* ---- left project menu ---- */
+var proj=null,branchCache={},WIDE=window.matchMedia?matchMedia("(min-width:1000px)"):{matches:true};
+function setHdr(){var h=document.querySelector("header");document.documentElement.style.setProperty("--hdr",(h?h.offsetHeight:49)+"px")}
+function navShown(){return WIDE.matches?ui.nav!==false:!!navMobile}
+var navMobile=false;
+function applyNav(){var nav=document.getElementById("projNav"),on=navShown(),wide=WIDE.matches;nav.hidden=!on;document.body.classList.toggle("nav-on",on&&wide);
+  document.getElementById("navSplit").hidden=!(on&&wide);document.getElementById("navOpen").hidden=on&&wide;
+  if(wide&&ui.navW)document.documentElement.style.setProperty("--navw",clampNav(ui.navW)+"px");else document.documentElement.style.removeProperty("--navw");
+  applyMonPos();setHdr();requestAnimationFrame(drawEdges)}
+/* ② task monitor beside the chat (CEO 2026-12-08: dock left/right, drag too): top · left · right */
+function monPos(){return WIDE.matches&&(ui.monPos==="left"||ui.monPos==="right")?ui.monPos:"top"}
+function applyMonPos(){var panes=document.querySelector(".panes"),mon=document.getElementById("monPane"),p=monPos();if(!panes||!mon)return;
+  panes.classList.toggle("mon-left",p==="left");panes.classList.toggle("mon-right",p==="right");
+  mon.style.maxHeight=p==="top"&&ui.monH?ui.monH+"%":"";if(ui.monW)panes.style.setProperty("--monw",ui.monW+"%");
+  var ps=document.getElementById("paneSplit");if(ps)ps.title=p==="top"?"끌어서 높이 조절":"끌어서 너비 조절";
+  document.querySelectorAll("#monPos button").forEach(function(b){b.className=b.dataset.p===p?"on":""});document.getElementById("monPos").hidden=!WIDE.matches}
+function setMonPos(p){ui.monPos=p;saveUi();applyMonPos();requestAnimationFrame(drawEdges)}
+function initMonPos(){document.querySelectorAll("#monPos button").forEach(function(b){b.onclick=function(){setMonPos(b.dataset.p)}});
+  var grip=document.getElementById("monGrip"),panes=document.querySelector(".panes");
+  grip.addEventListener("pointerdown",function(e){if(!WIDE.matches||e.button)return;var x0=e.clientX,y0=e.clientY,zones=null,pick=null;
+    var zoneAt=function(x){var r=panes.getBoundingClientRect(),f=(x-r.left)/r.width;return f<1/3?"left":f>2/3?"right":"top"};
+    var mv=function(ev){if(!zones&&Math.abs(ev.clientX-x0)+Math.abs(ev.clientY-y0)<12)return;
+      if(!zones){zones=el("div","dropzones");[["left","◧ 왼쪽"],["top","⬒ 위"],["right","오른쪽 ◨"]].forEach(function(z){var d=el("div",null,z[1]);d.dataset.p=z[0];zones.appendChild(d)});panes.appendChild(zones);grip.style.cursor="grabbing"}
+      pick=zoneAt(ev.clientX);zones.querySelectorAll("div").forEach(function(d){d.className=d.dataset.p===pick?"on":""})};
+    var up=function(){document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);grip.style.cursor="";
+      if(zones){zones.remove();if(pick)setMonPos(pick)}};
+    document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up)})}
+function clampNav(w){return Math.max(200,Math.min(w,Math.round(window.innerWidth*0.5)))}
+function toggleNav(){if(WIDE.matches){ui.nav=!navShown();saveUi()}else navMobile=!navMobile;applyNav()}
+/* drag helpers: left panel width (px) and monitoring/conversation split (%) — saved like the other layout state */
+function dragger(handle,move,end){handle.addEventListener("pointerdown",function(e){e.preventDefault();if(handle.setPointerCapture)handle.setPointerCapture(e.pointerId);handle.classList.add("drag");
+  var mv=function(ev){move(ev);requestAnimationFrame(drawEdges)},up=function(){handle.classList.remove("drag");handle.removeEventListener("pointermove",mv);handle.removeEventListener("pointerup",up);handle.removeEventListener("pointercancel",up);end()};
+  handle.addEventListener("pointermove",mv);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",up)})}
+function initSplits(){var sp=document.getElementById("navSplit"),ps=document.getElementById("paneSplit"),mon=document.getElementById("monPane"),panes=document.querySelector(".panes");
+  dragger(sp,function(ev){ui.navW=clampNav(ev.clientX);document.documentElement.style.setProperty("--navw",ui.navW+"px")},saveUi);
+  sp.addEventListener("dblclick",function(){ui.nav=false;saveUi();applyNav()});
+  dragger(ps,function(ev){var r=panes.getBoundingClientRect(),p=monPos();
+    if(p==="top"){var pct=Math.round((ev.clientY-r.top)/r.height*100);ui.monH=Math.max(10,Math.min(pct,75));mon.style.maxHeight=ui.monH+"%"}
+    else{var w=Math.round((p==="left"?ev.clientX-r.left:r.right-ev.clientX)/r.width*100);ui.monW=Math.max(20,Math.min(w,65));panes.style.setProperty("--monw",ui.monW+"%")}},saveUi);
+  initMonPos();
+  if(window.ResizeObserver)new ResizeObserver(function(){requestAnimationFrame(drawEdges)}).observe(document.getElementById("flow"))}
+function initNav(){document.getElementById("navBtn").onclick=toggleNav;document.getElementById("navOpen").onclick=toggleNav;
+  if(WIDE.addEventListener)WIDE.addEventListener("change",applyNav);
+  document.getElementById("projRefresh").onclick=function(e){e.stopPropagation();loadProjects(true)};
+  document.getElementById("projNew").onclick=function(e){e.stopPropagation();localNew()};
+  document.getElementById("exProjHead").onclick=function(){ui.open["ex/proj"]=ui.open["ex/proj"]===false;saveUi();projOpen()};projOpen();
+  document.getElementById("newTask").onclick=newTask;
+  initSplits();applyNav();loadProjects(false);loadExplorer();setInterval(function(){loadProjects(false)},30000);setInterval(loadExplorer,60000)}
+function projOpen(){var open=ui.open["ex/proj"]!==false;document.getElementById("exProjKids").hidden=!open;document.querySelector("#exProjHead .tg").textContent=open?"▼":"▶"}
+/* ＋ 새 작업: empty composer; nothing is sent */
+function newTask(){editing=null;renderEditOf();input.value="";autoGrow();files=[];renderAtt();showErr("");try{sessionStorage.removeItem("draft")}catch(e){}
+  if(!WIDE.matches){navMobile=false;applyNav()}input.focus()}
+/* 최근 작업: latest requests; click opens that result in the conversation */
+function renderRecent(list){var box=document.getElementById("recent");if(!box)return;box.textContent="";
+  if(!list.length){box.appendChild(el("div","meta","없음"));return}
+  list.slice(0,8).forEach(function(x,i){var lt=exState(x),r=el("div","tr");r.appendChild(pill(lt[0],lt[1]));r.appendChild(el("span","nm",((x.req||{}).text||x.task||"").split("\n")[0].slice(0,80)));
+    r.title=(x.task?x.task+"\n":"")+dt((x.req||{}).ts);
+    r.onclick=function(){showEx(i,x.key);if(!WIDE.matches){navMobile=false;applyNav()}};box.appendChild(r)})}
+/* 탐색기: storage + Documents. Default deny; read-only listing only after the user allows a place on this PC. */
+var exView=null,exKids={},KIND_KO={documents:"문서",local:"로컬 디스크",removable:"USB",external:"외장",network:"네트워크",optical:"광학",ram:"RAM",other:"기타"};
+function exGet(path){return fetch(path,{cache:"no-store",headers:{"X-Conductor-Token":TOKEN}}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"읽지 못함");return d})})}
+function loadExplorer(){if(location.protocol.indexOf("http")!==0||demo){exView=exView||{items:[]};renderExplorer();return}
+  exGet("/api/explorer").then(function(d){if(JSON.stringify(d)===JSON.stringify(exView))return;exView=d;renderExplorer()}).catch(function(e){exView={items:[],error:e.message};renderExplorer()})}
+function fmtSize(n){if(n==null)return"";var u=["B","KB","MB","GB","TB"],i=0;while(n>=1024&&i<4){n/=1024;i++}return(i?n.toFixed(n<10?1:0):n)+u[i]}
+function exRow(cls,tg,name,extra,onclick){var r=el("div","tr"+(cls?" "+cls:""));r.appendChild(el("span","tg",tg));var nm=el("span","nm",name);nm.title=name;r.appendChild(nm);
+  (extra||[]).forEach(function(x){r.appendChild(x)});if(onclick)r.onclick=onclick;return r}
+function exPlace(it){var wrap=el("div"),key="ex/"+(it.root||it.path),open=!!(it.root&&ui.open[key]);
+  var extra=[];if(it.total)extra.push(el("span","sz",fmtSize(it.free)+" 남음"));if(it.missing)extra.push(pill("연결 안 됨"));
+  if(!it.root)extra.push(el("span","sz","🔒"));
+  var label=it.kind==="documents"||it.kind==="workspace"?it.label:it.label+(it.kind&&it.kind!=="local"?" · "+(KIND_KO[it.kind]||it.kind):"");
+  var row=exRow(it.root?"":"off",it.root?(open?"▼":"▶"):"",label,extra,function(){if(!it.root)return exGrant(it);ui.open[key]=!open;saveUi();renderExplorer()});
+  row.title=it.path+(it.root?"":"\n클릭: 읽기 허용");wrap.appendChild(row);
+  if(open&&!it.missing){var kids=el("div","kids");kids.appendChild(btn("mini","읽기 해제",function(){exRevoke(it)}));kids.appendChild(exFolder(it.root,""));wrap.appendChild(kids)}
+  return wrap}
+function exFolder(root,rel){var box=el("div"),k=root+"/"+rel;
+  var fill=function(d){box.textContent="";if(d.error){box.appendChild(el("div","note",d.error));return}
+    if(!d.entries.length)box.appendChild(el("div","note","비어 있음"));
+    d.entries.forEach(function(e){var p=d.path?d.path+"/"+e.name:e.name,key="ex/"+root+"/"+p;
+      if(e.dir){var open=!!ui.open[key],w=el("div");w.appendChild(exRow("",open?"▼":"▶","📁 "+e.name,null,function(){ui.open[key]=!open;saveUi();renderExplorer()}));
+        if(open){var kd=el("div","kids");kd.appendChild(exFolder(root,p));w.appendChild(kd)}box.appendChild(w)}
+      else box.appendChild(exRow("","","📄 "+e.name,[el("span","sz",fmtSize(e.size))],function(){exDownload(root,p)}))});
+    if(d.truncated)box.appendChild(el("div","note","처음 "+d.entries.length+"개만 표시"))};
+  if(exKids[k])fill(exKids[k]);else box.appendChild(el("div","note","불러오는 중…"));
+  exGet("/api/explorer/list?root="+encodeURIComponent(root)+"&path="+encodeURIComponent(rel)).then(function(d){var ch=JSON.stringify(d)!==JSON.stringify(exKids[k]);exKids[k]=d;if(ch)fill(d)}).catch(function(e){exKids[k]={error:e.message};fill(exKids[k])});
+  return box}
+function renderExplorer(){var box=document.getElementById("exTree");if(!box||!exView)return;box.textContent="";
+  if(exView.error){box.appendChild(el("div","note",exView.error));return}
+  var items=exView.items||[],sys=items.filter(function(i){return i.kind==="local"})[0],docs=items.filter(function(i){return i.kind==="documents"}),
+      rest=items.filter(function(i){return i!==sys&&i.kind!=="documents"});
+  var sec=function(key,title,list){if(!list.length)return;var open=ui.open[key]!==false,w=el("div");
+    w.appendChild(exRow("",open?"▼":"▶",title,null,function(){ui.open[key]=!open;saveUi();renderExplorer()}));
+    if(open){var kd=el("div","kids");list.forEach(function(i){kd.appendChild(exPlace(i))});w.appendChild(kd)}box.appendChild(w)};
+  sec("ex/pc","내 PC",sys?[sys]:[]);sec("ex/docs","문서",docs);sec("ex/dev","저장장치",rest);box.appendChild(appsSection())}
+/* 응용 프로그램 (2026-12-06, 6절): OS list, default deny, start only after the user allows that app */
+var appView=null,appQ="";
+function loadApps(){if(location.protocol.indexOf("http")!==0||demo){appView=appView||{items:[]};return}
+  exGet("/api/apps").then(function(d){if(JSON.stringify(d)===JSON.stringify(appView))return;appView=d;renderExplorer()}).catch(function(e){appView={items:[],error:e.message};renderExplorer()})}
+function appsSection(){var key="ex/apps",open=ui.open[key]===true,w=el("div");
+  w.appendChild(exRow("",open?"▼":"▶","응용 프로그램"+(appView&&appView.allowed?" · 허용 "+appView.allowed:""),null,function(){ui.open[key]=!open;saveUi();if(!open&&!appView)loadApps();renderExplorer()}));
+  if(!open)return w;var kd=el("div","kids");w.appendChild(kd);
+  if(!appView){kd.appendChild(el("div","note","불러오는 중…"));loadApps();return w}
+  if(appView.error){kd.appendChild(el("div","note",appView.error));return w}
+  var q=el("input");q.placeholder="앱 찾기";q.value=appQ;q.className="appq";q.oninput=function(){appQ=q.value;renderAppList(list)};kd.appendChild(q);
+  var list=el("div");kd.appendChild(list);renderAppList(list);return w}
+function renderAppList(list){list.textContent="";var q=appQ.trim().toLowerCase(),items=(appView.items||[]).filter(function(a){return a.allowed||(q&&a.name.toLowerCase().indexOf(q)>=0)});
+  if(!items.length)list.appendChild(el("div","note",q?"찾은 앱 없음":"허용한 앱 없음 · 위에서 찾아서 허용 (실행만 가능, AI는 실행 못 함)"));
+  items.slice(0,60).forEach(function(a){var extra=[];if(a.missing)extra.push(pill("없음"));
+    if(a.allowed&&!a.missing){extra.push(btn("mini","실행",function(e){e.stopPropagation();api("/api/apps",{op:"launch",id:a.id},"실행하지 못함").then(function(d){if(d&&!d.error)flash(d.name+" 실행")})}))}
+    if(a.allowed&&!a.missing)extra.push(btn("mini"+(a.ai?" on":""),a.ai?"AI 실행 허용됨":"AI 실행",function(e){e.stopPropagation();var on=!a.ai;
+      if(on&&!confirm(a.name+"\n\nAI가 이 앱을 실행하고, 허용된 저장 위치 안의 파일을 이 앱으로 열 수 있게 할까요?\n앱 안에서 입력·클릭은 하지 않습니다. MCP 연결에서 --allow-apps를 켠 경우에만 쓰입니다."))return;
+      api("/api/apps",{op:"ai",id:a.id,on:on},"바꾸지 못함").then(function(d){if(d&&!d.error){appView=d;renderExplorer()}})}));
+    if(a.allowed)extra.push(btn("mini","해제",function(e){e.stopPropagation();if(!confirm(a.name+"\n\n실행 허용을 해제할까요?"))return;api("/api/apps",{op:"revoke",id:a.id},"해제하지 못함").then(function(d){if(d&&!d.error){appView=d;renderExplorer()}})}));
+    else extra.push(el("span","sz","🔒"));
+    var r=exRow(a.allowed?"":"off","",a.name,extra,a.allowed?null:function(){if(!confirm(a.name+"\n\n이 앱을 상태판에서 실행할 수 있게 허용할까요?\n실행만 가능하며, AI는 앱을 실행하거나 조작하지 못합니다. 언제든 해제할 수 있습니다."))return;
+      api("/api/apps",{op:"grant",id:a.id},"허용하지 못함").then(function(d){if(d&&!d.error){appView=d;renderExplorer()}})});r.title=a.allowed?"":"클릭: 실행 허용";list.appendChild(r)})}
+function exGrant(it){if(demo)return;if(!confirm((it.label||it.path)+"\n\n이 위치의 파일 목록 읽기를 허용할까요?\n읽기 전용이며, 파일은 AI에게 자동으로 보내지지 않습니다. 언제든 '읽기 해제'로 되돌릴 수 있습니다."))return;
+  api("/api/explorer",{op:"grant",path:it.path},"허용하지 못함").then(function(d){if(d&&!d.error){exView=d;var r=(d.items||[]).filter(function(x){return x.path===it.path})[0];if(r&&r.root)ui.open["ex/"+r.root]=true;saveUi();renderExplorer()}})}
+function exRevoke(it){if(demo)return;if(!confirm((it.label||it.path)+"\n\n읽기 허용을 해제할까요?"))return;
+  api("/api/explorer",{op:"revoke",root:it.root},"해제하지 못함").then(function(d){if(d&&!d.error){exView=d;exKids={};renderExplorer()}})}
+function exDownload(root,rel){if(demo)return;fetch("/api/explorer",{method:"POST",headers:{"Content-Type":"application/json","X-Conductor-Token":TOKEN},body:JSON.stringify({op:"ticket",root:root,path:rel})})
+  .then(function(r){return r.json()}).then(function(d){if(d.error)throw new Error(d.error);var a=el("a");a.href=d.url;document.body.appendChild(a);a.click();a.remove()})
+  .catch(function(e){flash(e.message||"내려받지 못함")})}
+function loadProjects(refresh){if(location.protocol.indexOf("http")!==0||demo){proj=proj||{github:{installed:true,logged_in:true,user:"예시"},items:[{name:"example-user/AI-Mem",current:true,branch:"main",read:true,write:false},{name:"example-user/DemoApp",branch:"dev",read:true,write:false,private:true,pushed:new Date().toISOString(),description:"힐링 수족관 게임"}]};renderProjects();return}
+  if(refresh)document.getElementById("ghState").textContent="GitHub에서 불러오는 중…";
+  fetch("/api/projects"+(refresh?"?refresh=1":""),{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){proj=d;renderProjects()}).catch(function(){document.getElementById("ghState").textContent="목록을 불러오지 못함"})}
+function curItem(){if(!proj)return null;var sel=(ui.project||"").toLowerCase();return proj.items.concat(proj.local||[]).filter(function(i){return sel?i.name.toLowerCase()===sel:i.current})[0]||null}
+function renderTarget(){var t=document.getElementById("target"),i=curItem();t.textContent="";t.appendChild(document.createTextNode("대상 "));
+  var name=i?(i.title||i.name.split("/").pop()):(ui.project||"AI-Mem").split("/").pop().replace(/^local:/,"");t.appendChild(el("b",null,name));
+  t.appendChild(document.createTextNode(i&&i.local?" · 로컬 프로젝트 · "+(i.write?"AI 수정 허용":"읽기 전용 분석"):i&&!i.current?" · "+(i.branch||"-")+" · "+(i.write?"쓰기":"읽기 전용"):" · 현재 저장소(기본)"))}
+/* local-first projects (2026-12-06, requirements 5절): no GitHub needed; upload only after a preview */
+function wsApi(body,fail){return api("/api/workspace",body,fail)}
+function localNew(){if(demo)return;var n=prompt("새 로컬 프로젝트 이름 (한글·영문·숫자, . _ -)\n이 PC의 작업 공간에 Git 이력과 함께 만들어집니다. GitHub 연결은 필요 없습니다.");if(!n)return;
+  wsApi({op:"create",name:n.trim()},"만들지 못함").then(function(d){if(d&&!d.error){flash("로컬 프로젝트를 만들었습니다");ui.open["pj/"+d.name]=true;setProject(d.name);loadProjects(false);loadExplorer&&loadExplorer()}})}
+function localCommit(i){var m=prompt(i.title+"\n\n변경 내용을 저장(커밋)합니다. 설명:","변경 저장");if(m===null)return;
+  wsApi({op:"commit",name:i.name,message:m},"저장하지 못함").then(function(d){if(d&&!d.error){flash(d.committed?"저장함 · 파일 "+d.files.length+"개":d.note);loadProjects(false)}})}
+function localHistory(i,box){wsApi({op:"history",name:i.name},"이력을 읽지 못함").then(function(d){if(!d||d.error)return;box.textContent="";
+  (d.history||[]).forEach(function(h){box.appendChild(el("div","meta",h.commit+" · "+dt(h.time)+" · "+h.subject))})})}
+function localPublish(i){wsApi({op:"publish",name:i.name},"확인하지 못함").then(function(p){if(!p||p.error)return;var repo=p.repo;
+  if(p.new_remote&&!p.repo_ok){repo=prompt("GitHub 저장소 이름 (영문 owner/name)",p.repo||"");if(!repo)return}
+  var msg=i.title+"\n\nGitHub에 올립니다.\n저장소: "+repo+(p.new_remote?" (새로 만듦, 비공개)":" (기존 연결)")+"\n브랜치: "+p.branch+"\n파일 "+p.file_count+"개: "+p.files.slice(0,12).join(", ")+(p.file_count>12?" …":"");
+  if((p.problems||[]).length){alert(msg+"\n\n올리지 않음:\n"+p.problems.map(function(x){return x.file+" ("+x.reason+")"}).join("\n"));return}
+  if(!confirm(msg+"\n\n올릴까요? 로컬 이력은 그대로 남습니다."))return;
+  wsApi({op:"publish",name:i.name,repo:repo,confirm:true},"올리지 못함").then(function(d){if(d&&!d.error){flash("GitHub에 올림 · "+d.repo);loadProjects(false)}})})}
+function renderLocal(){var box=document.getElementById("localList");if(!proj)return;
+  if(!changed("local",[proj.local,ui.project,ui.open&&Object.keys(ui.open).filter(function(k){return k.indexOf("pj/local:")===0&&ui.open[k]})]))return;box.textContent="";
+  var cur=curItem();(proj.local||[]).forEach(function(i){var key="pj/"+i.name,open=!!ui.open[key],d=el("div","pj"+(cur===i?" sel":""));
+    var h=el("div","ph"),tg=el("span","tg",open?"▼":"▶");tg.onclick=function(e){e.stopPropagation();ui.open[key]=!open;saveUi();renderLocal()};h.appendChild(tg);
+    var nm=el("span","nm",i.title);nm.title=i.path+"\n클릭: 지시 대상으로 선택 (읽기 전용 분석)";h.appendChild(nm);h.onclick=function(){setProject(i.name)};
+    h.appendChild(pill(i.write?"로컬·수정":"로컬",i.write?"p-warn":""));if(i.dirty)h.appendChild(pill("변경 있음","p-warn"));if(i.remote)h.appendChild(el("span","meta","↑"));d.appendChild(h);
+    if(open){var b=el("div","pb");b.appendChild(el("div","meta",i.path));b.appendChild(el("div","meta","커밋 "+(i.commits||0)+"개"+(i.last?" · 최근 "+dt(i.last.time)+" "+i.last.subject:"")+(i.remote?" · GitHub "+i.remote:" · GitHub 연결 없음")));
+      var wl=el("label","meta"),wc=el("input");wc.type="checkbox";wc.checked=!!i.write;wl.appendChild(wc);wl.appendChild(document.createTextNode(" AI 수정 허용 (검증 통과한 변경만 이 프로젝트에 커밋)"));b.appendChild(wl);
+      wc.onchange=function(){if(wc.checked&&!confirm(i.title+"\n\nAI 수정을 허용하면 검증을 통과한 변경이 이 로컬 프로젝트의 '"+(i.branch||"main")+"' 브랜치에 커밋됩니다.\n저장하지 않은 변경이나 더 새로운 커밋이 있으면 덮어쓰지 않고 반영을 멈춥니다.\n\n허용할까요?")){wc.checked=false;return}
+        wsApi({op:"write",name:i.name,on:wc.checked},"바꾸지 못함").then(function(d){if(!d||d.error){wc.checked=!wc.checked;return}flash(wc.checked?"AI 수정 허용":"AI 수정 꺼짐");loadProjects(false)})};
+      var acts=el("div");acts.appendChild(btn("mini","변경 저장",function(){localCommit(i)}));var hb=el("div");acts.appendChild(btn("mini","이력",function(){localHistory(i,hb)}));acts.appendChild(btn("mini","GitHub에 올리기",function(){localPublish(i)}));b.appendChild(acts);b.appendChild(hb);d.appendChild(b)}
+    box.appendChild(d)})}
+function ghLine(g){var box=document.getElementById("ghState");box.textContent="";
+  if(!g.installed){box.appendChild(document.createTextNode("GitHub CLI(gh)를 이 PC에서 찾지 못함. 설치: "));var c=el("code",null,g.install||"winget install --id GitHub.cli -e");c.title="클릭하면 복사";c.onclick=function(){copyText(c.textContent)};box.appendChild(c);box.appendChild(el("div","meta","설치했으면 ↻를 누르세요(서버 재시작 불필요)."));return}
+  if(!g.logged_in&&g.reason==="error"){box.appendChild(document.createTextNode("gh는 있지만 확인 중 오류"+(g.path?" ("+g.path+")":"")+". ↻로 다시 시도"));if(g.detail)box.appendChild(el("div","meta",g.detail));return}
+  if(!g.logged_in){box.appendChild(document.createTextNode("gh 설치됨 · GitHub 로그인 필요 "));box.appendChild(btn("mini","GitHub 로그인",function(){api("/api/github/login",{}).then(function(d){if(!d)return;
+      if(d.started){flash("로그인 창을 열었습니다. 브라우저에서 승인하면 목록을 불러옵니다.");[15,40,80].forEach(function(s){setTimeout(function(){loadProjects(true)},s*1000)})}
+      else if(d.command){box.appendChild(el("div",null,"터미널에서 실행: "+d.command))}})}));return}
+  box.textContent="GitHub "+(g.user||"")+" · "+proj.items.length+"개"+(proj.checked?" · "+dt(proj.checked):"")+(proj.error?" · 오류: "+proj.error:"")}
+function setProject(name){ui.project=name;saveUi();renderProjects();if(!WIDE.matches){navMobile=false;applyNav()}}
+function change(i,body,revert){if(demo)return;body.repo=i.name;api("/api/projects",body,"저장하지 못함").then(function(d){if(!d||d.error){if(revert)revert();return}flash("저장됨 · Runner가 GitHub에 반영함");loadProjects(false)})}
+function loadBranches(i,sel){if(branchCache[i.name]){fill(branchCache[i.name]);return}
+  if(demo||location.protocol.indexOf("http")!==0){fill([i.branch]);return}
+  fetch("/api/projects/branches?repo="+encodeURIComponent(i.name),{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){branchCache[i.name]=d.branches&&d.branches.length?d.branches:[i.branch];fill(branchCache[i.name])}).catch(function(){fill([i.branch])});
+  function fill(list){sel.textContent="";if(list.indexOf(i.branch)<0)list=[i.branch].concat(list);list.forEach(function(b){var o=el("option",null,b);o.value=b;if(b===i.branch)o.selected=true;sel.appendChild(o)})}}
+function renderProjects(){if(!proj)return;renderTarget();renderLocal();ghLine(proj.github||{});var box=document.getElementById("projList");
+  if(!changed("proj",[proj.items,ui.project,ui.open&&Object.keys(ui.open).filter(function(k){return k.indexOf("pj/")===0&&ui.open[k]})]))return;box.textContent="";
+  var cur=curItem();proj.items.forEach(function(i){var key="pj/"+i.name,open=!!ui.open[key],d=el("div","pj"+(cur===i?" sel":""));
+    var h=el("div","ph"),tg=el("span","tg",open?"▼":"▶");tg.onclick=function(e){e.stopPropagation();ui.open[key]=!open;saveUi();renderProjects()};h.appendChild(tg);
+    var nm=el("span","nm",i.name.split("/").pop());nm.title=i.name+(i.description?"\n"+i.description:"")+"\n클릭: 지시 대상으로 선택";h.appendChild(nm);
+    h.onclick=function(){setProject(i.current?"":i.name)};
+    if(i.current)h.appendChild(pill("기본","p-head"));else if(!i.read)h.appendChild(pill("꺼짐"));else h.appendChild(pill(i.write?"쓰기":"읽기",i.write?"p-warn":""));
+    if(i.private)h.appendChild(el("span","meta","🔒"));if(i.pending)h.appendChild(pill("반영 대기","p-run"));d.appendChild(h);
+    if(open){var b=el("div","pb");var a=el("a",null,i.name);a.href="https://github.com/"+i.name;a.target="_blank";a.rel="noopener";b.appendChild(a);
+      if(i.description)b.appendChild(el("div","meta",i.description));
+      if(i.current){b.appendChild(el("div","meta","현재 저장소 · 프로젝트를 고르지 않으면 이 저장소가 대상. 자동 적용은 ‘수정 자동 적용’과 기존 허용 범위를 따름"))}
+      else{var br=el("div");br.appendChild(document.createTextNode("브랜치 "));var sel=el("select");br.appendChild(sel);loadBranches(i,sel);
+        sel.onchange=function(){change(i,{branch:sel.value})};b.appendChild(br);
+        var rw=el("div"),lr=el("label"),cr=el("input");cr.type="checkbox";cr.checked=i.read;lr.appendChild(cr);lr.appendChild(document.createTextNode("읽기"));
+        var lw=el("label"),cw=el("input");cw.type="checkbox";cw.checked=i.write;cw.disabled=!i.read;lw.appendChild(cw);lw.appendChild(document.createTextNode("쓰기"));rw.appendChild(lr);rw.appendChild(lw);b.appendChild(rw);
+        cr.onchange=function(){change(i,cr.checked?{read:true}:{read:false,write:false},function(){cr.checked=!cr.checked})};
+        cw.onchange=function(){if(cw.checked&&!confirm(i.name+"\n\n쓰기를 켜면 AI커맨더가 검증을 통과한 수정 사항을 이 저장소의 '"+(sel.value||i.branch)+"' 브랜치에 직접 커밋·푸시합니다.\n\n쓰기 가능으로 바꿀까요?")){cw.checked=false;return}
+          change(i,{write:cw.checked},function(){cw.checked=!cw.checked})};
+        if(i.pushed)b.appendChild(el("div","meta","최근 push "+dt(i.pushed)))}
+      d.appendChild(b)}
+    box.appendChild(d)})}
+
+initUi(function(){autoGrow();load();setInterval(load,2500);firstRun()});
+window.addEventListener("resize",function(){requestAnimationFrame(drawEdges)});
+var pageV=null;function checkPage(){if(location.protocol.indexOf("http")!==0)return;fetch("/api/page-version",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(pageV&&d.v!==pageV){if(input.value.trim()||files.length){return}location.reload()}pageV=d.v}).catch(function(){})}
+checkPage();setInterval(checkPage,10000);
+window.addEventListener("pagehide",function(){if(location.protocol.indexOf("http")===0&&navigator.sendBeacon)navigator.sendBeacon("/api/bye")});
+</script>
+</body>
+</html>
